@@ -1,0 +1,4195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Digital Action Meeting Manager v4</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+      --shadow: 0 4px 16px rgba(15, 23, 42, .06);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, .16);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Top Sticky Shell (Topbar + Workflow Nav) */
+    .sticky-shell {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 280px;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .title-input {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink);
+      padding: 4px 8px;
+      border-radius: 8px;
+      width: 210px;
+      transition: .15s;
+    }
+    .title-input:hover, .title-input:focus {
+      background: var(--surface-soft);
+      border-color: var(--line-strong);
+      outline: none;
+    }
+    .meta-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .meta-input {
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .meta-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .week-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s, transform .05s;
+      white-space: nowrap;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { background: #15803d; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-ghost { background: #fff; color: var(--ink-secondary); border-color: var(--line); }
+    .btn-ghost:hover { background: var(--surface-soft); border-color: var(--line-strong); color: var(--ink); }
+    .btn-danger-ghost { background: #fff; color: var(--red); border-color: #fecaca; }
+    .btn-danger-ghost:hover { background: var(--red-soft); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+    .btn-icon { padding: 5px 7px; font-size: 12px; min-width: 28px; }
+
+    /* Sub-header: Workflow Navigation */
+    .nav-bar {
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .step-tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .step-tab {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-tab:hover { color: var(--ink); }
+    .step-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: rgba(37, 99, 235, .04);
+    }
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--line);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-tab.active .step-num {
+      background: var(--primary);
+      color: #fff;
+    }
+    .tab-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--line);
+      color: var(--ink-secondary);
+    }
+    .step-tab.active .tab-count {
+      background: #dbeafe;
+      color: var(--primary);
+    }
+    .file-status {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+    .hidden { display: none !important; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: .15s;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+    .kpi-card.active { border-color: var(--primary); background: var(--primary-soft); }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .kpi-value { font-size: 24px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+    .kpi-card.active .kpi-label, .kpi-card.active .kpi-value { color: var(--primary); }
+
+    /* Panel / Card */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .toolbar {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      width: 240px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font: inherit;
+      font-size: 13px;
+      background: var(--surface-soft);
+    }
+    .search-input:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .filter-select {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font: inherit;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    /* Clean Table */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+    th {
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+      font-size: 13px;
+    }
+    tbody tr:hover td { background: #f8fafc; }
+    tr.row-hidden td { opacity: .62; }
+    tr.row-highlight td { background: var(--amber-soft); }
+    .item-title-cell {
+      max-width: 360px;
+    }
+    .item-breadcrumb {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .item-name {
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .item-name:hover { color: var(--primary); text-decoration: underline; }
+    .item-preview {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 360px;
+    }
+    .inline-select {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    /* Inline Pre-meeting Update Drawer Row */
+    .quick-update-row td {
+      background: #f8fafc !important;
+      padding: 10px 16px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .quick-update-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .quick-update-box textarea {
+      flex: 1;
+      min-height: 58px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+      resize: vertical;
+    }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #f1f5f9;
+      color: var(--ink-secondary);
+    }
+    .pill.high { background: #fee2e2; color: #b91c1c; }
+    .pill.medium { background: #fef3c7; color: #b45309; }
+    .pill.low { background: #f1f5f9; color: #475569; }
+    .pill.done { background: #dcfce7; color: #15803d; }
+    .pill.issue { background: #fee2e2; color: #b91c1c; }
+    .pill.warn { background: #fef3c7; color: #b45309; }
+    .pill.new { background: #dbeafe; color: #1d4ed8; }
+    .pill.hide { background: #e2e8f0; color: #475569; }
+    .pill.toggle { cursor: pointer; border: 1px solid transparent; transition: .12s; }
+    .pill.toggle:hover { border-color: var(--line-strong); }
+    .pill.on { background: #dbeafe; color: #1d4ed8; }
+    .pill.off { background: #f1f5f9; color: #94a3b8; }
+
+    /* Meeting Mode Cards */
+    .meeting-header {
+      position: sticky;
+      top: var(--sticky-h, 108px);
+      z-index: 20;
+      background: var(--bg);
+      padding: 10px 0 12px;
+      margin: -10px 0 10px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .line-list {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-soft);
+      padding: 8px 10px;
+      min-height: 112px;
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .line-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .line-item:hover { background: #eef2f7; }
+    .line-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin-top: 3px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .line-text {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .line-item.done .line-text {
+      font-weight: 400;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+    .line-done-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+    .field-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .field-head-row .field-label { margin-bottom: 0; }
+    .issue-rate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #b91c1c;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: .15s;
+    }
+    .issue-rate-badge:hover { background: #fee2e2; }
+    .issue-rate-badge.zero {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+    .issue-rate-badge.zero:hover { background: #dcfce7; }
+    .agenda-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color .15s;
+    }
+    .agenda-card:hover { border-color: var(--line-strong); }
+    .agenda-card.completed-report {
+      border-color: #f59e0b;
+      background: #fffdf7;
+    }
+    .agenda-card.has-saved {
+      border-left: 4px solid var(--green);
+    }
+    .agenda-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .agenda-title-block {
+      flex: 1;
+      min-width: 240px;
+    }
+    .agenda-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .agenda-title-text {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 0;
+    }
+    .agenda-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .context-strip {
+      background: var(--surface-soft);
+      border: 1px solid #edf2f7;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .context-strip b { color: var(--ink); }
+    .notes-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 900px) { .notes-grid { grid-template-columns: 1fr; } }
+    .latest-textarea {
+      min-height: 112px;
+      background: var(--surface-soft);
+      line-height: 1.55;
+    }
+    .latest-textarea:focus {
+      background: #fff;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+    }
+    .field-textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+    .agenda-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .saved-badge {
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 700;
+    }
+    .weekly-check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: .15s;
+    }
+    .weekly-check-pill:hover { border-color: #93c5fd; background: var(--primary-soft); color: var(--primary); }
+    .weekly-check-pill.checked { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .weekly-check-pill input { accent-color: var(--primary); margin: 0; cursor: pointer; }
+    .weekly-mode-select {
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .exec-panel {
+      background: var(--surface);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .exec-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .exec-panel-head h3 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink);
+    }
+    .exec-item-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: var(--surface-soft);
+    }
+    .exec-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .exec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 780px) { .exec-grid { grid-template-columns: 1fr; } }
+    .exec-field-box textarea {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font: inherit;
+      font-size: 12px;
+      background: #fff;
+      resize: vertical;
+    }
+    .exec-field-box textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, .1);
+    }
+    .exec-mini-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px dashed #93c5fd;
+      border-radius: 10px;
+      background: #f8fbff;
+    }
+
+    /* Recent-content Attachments (Table / Image) */
+    .attach-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .attach-images {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .attach-img-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f8fafc;
+      box-shadow: var(--shadow-sm);
+      width: 280px;
+      height: 190px;
+      min-width: 150px;
+      min-height: 100px;
+      max-width: 100%;
+    }
+    .attach-img-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 3px 6px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--line);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+    .attach-img-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 4px;
+    }
+    .attach-img-body img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: zoom-in;
+      user-select: none;
+    }
+    .attach-mini-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-secondary);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .attach-mini-btn:hover { background: var(--primary-soft); color: var(--primary); border-color: #93c5fd; }
+    .attach-mini-btn.danger:hover { background: var(--red-soft); color: var(--red); border-color: #fca5a5; }
+    .attach-resize-handle {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 20px;
+      height: 20px;
+      cursor: nwse-resize;
+      background: linear-gradient(135deg, transparent 45%, var(--primary) 45%, var(--primary) 100%);
+      opacity: .75;
+      border-bottom-right-radius: 7px;
+      z-index: 3;
+      transition: opacity .15s;
+    }
+    .attach-resize-handle:hover { opacity: 1; }
+    .attach-inline-slot {
+      margin: 4px 0;
+    }
+    .attach-table-card {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+      min-width: 240px;
+      min-height: 88px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .attach-table-wrap {
+      overflow: auto;
+      flex: 1;
+      min-height: 0;
+      padding-bottom: 12px;
+    }
+    .attach-table-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 8px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .attach-table-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 4px;
+      padding: 2px 4px;
+      min-width: 90px;
+    }
+    .attach-table-title:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .attach-table-wrap { overflow-x: auto; }
+    .attach-table {
+      width: 100%;
+      min-width: 0;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .attach-table td {
+      border: 1px solid var(--line);
+      padding: 4px 7px;
+      min-width: 64px;
+      vertical-align: top;
+      outline: none;
+      word-break: break-word;
+    }
+    .attach-table tr:first-child td {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .attach-table td:focus {
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .lightbox-img {
+      max-width: 92vw;
+      max-height: 88vh;
+      border-radius: 10px;
+      box-shadow: var(--shadow-lg);
+      background: #fff;
+    }
+    .report-attach-table {
+      width: 100%;
+      min-width: 0;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 11px;
+    }
+    .report-attach-table td {
+      border: 1px solid var(--line);
+      padding: 3px 6px;
+    }
+    .report-attach-table tr:first-child td {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    .report-attach-imgs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .report-attach-imgs img {
+      max-height: 76px;
+      max-width: 140px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: zoom-in;
+    }
+
+    /* Report View */
+    .report-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .report-sheet {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 32px 36px;
+      box-shadow: var(--shadow);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .report-sheet h2 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      letter-spacing: -.02em;
+    }
+    .report-meta {
+      font-size: 13px;
+      color: var(--muted);
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 18px;
+    }
+    .report-kpis {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 760px) { .report-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .report-kpi {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+    }
+    .report-kpi .k { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .report-kpi .v { font-size: 20px; font-weight: 800; color: var(--ink); }
+    .report-sheet h3 {
+      font-size: 15px;
+      margin: 22px 0 10px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .report-sheet table { min-width: 0; border: 1px solid var(--line); }
+    .report-sheet th {
+      background: var(--ink);
+      color: #fff;
+      font-size: 12px;
+      padding: 8px 10px;
+    }
+    .report-sheet td {
+      font-size: 12px;
+      padding: 8px 10px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+    .report-cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+    }
+    @media (max-width: 820px) { .report-cols { grid-template-columns: 1fr; } }
+    .report-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+    }
+    .report-box h3 { margin: 0 0 8px; font-size: 13px; }
+    .report-box ul { margin: 0; padding-left: 18px; font-size: 12.5px; }
+    .report-box li { margin-bottom: 4px; }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty-state h3 { margin: 0 0 6px; color: var(--ink); font-size: 16px; }
+    .empty-state p { margin: 0 0 16px; font-size: 13px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .45);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      width: 580px;
+      min-width: 420px;
+      max-width: 96vw;
+      min-height: 360px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      resize: both;
+    }
+    .modal-head {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-title-input {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #fff;
+    }
+    .modal-title-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+    }
+    .smart-custom-input {
+      margin-top: 5px;
+    }
+    .modal-advanced {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      padding: 8px 12px;
+    }
+    .modal-advanced summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-advanced summary::-webkit-details-marker { display: none; }
+    .modal-advanced summary::after { content: '▾'; font-size: 12px; color: var(--muted); }
+    .modal-advanced[open] summary::after { content: '▴'; }
+    .modal-advanced-body {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; } }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      animation: fadeUp .2s ease;
+    }
+    .toast.success { background: #15803d; }
+    .toast.error { background: #b91c1c; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Drag & Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(37, 99, 235, .14);
+      border: 3px dashed var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .drop-overlay-box {
+      background: #fff;
+      color: var(--primary);
+      padding: 20px 32px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* Print */
+    @media print {
+      body { background: #fff; }
+      .sticky-shell, .topbar, .nav-bar, .meeting-header, .report-toolbar, .no-print, .toast-wrap, .modal-backdrop { display: none !important; }
+      main { padding: 0; max-width: none; }
+      .report-sheet { border: 0; box-shadow: none; padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Top Shell (Header + Workflow Navigation) -->
+  <div id="stickyShell" class="sticky-shell no-print">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand-badge" title="Digital Action Meeting Manager">DA</div>
+        <input id="meetingTitle" class="title-input" value="Digital 정기회의" aria-label="회의명" oninput="saveState();if(activeTab==='report')generateReport()" />
+        <div class="meta-inline">
+          <input id="meetingDate" class="meta-input" type="date" aria-label="회의일" onchange="syncDateFields();mergePastActionPlans();saveState();renderAll()" />
+          <span id="meetingBadge" class="week-badge"></span>
+          <input id="meetingChair" class="meta-input" style="width:130px" placeholder="주관자" aria-label="회의 주관자" oninput="saveState();if(activeTab==='report')generateReport()" />
+        </div>
+      </div>
+      <div class="top-actions">
+        <input id="fileInput" type="file" accept=".xlsx,.xls" class="hidden" />
+        <button class="btn-primary" onclick="document.getElementById('fileInput').click()">DB 불러오기 (Excel)</button>
+        <button class="btn-ghost" onclick="startNewMeeting()">신규 회의</button>
+        <button class="btn-ghost" onclick="loadBrowserState()" title="브라우저에 자동 저장된 이전 상태 불러오기">임시저장 복구</button>
+        <button class="btn-green" title="저장한 파일의 Action_Items 시트가 실제 안건 DB입니다." onclick="exportWorkbook()">DB 저장 (Excel)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Workflow Step Navigation -->
+  <nav class="nav-bar">
+    <div class="nav-inner">
+      <div class="step-tabs">
+        <button class="step-tab active" data-tab="manage" onclick="showTab('manage')">
+          <span class="step-num">1</span> 안건 관리 <span id="badge-manage" class="tab-count">0</span>
+        </button>
+        <button class="step-tab" data-tab="meeting" onclick="showTab('meeting')">
+          <span class="step-num">2</span> 회의 진행 <span id="badge-meeting" class="tab-count">0</span>
+        </button>
+        <button class="step-tab" data-tab="report" onclick="showTab('report')">
+          <span class="step-num">3</span> 보고서 · 공유 <span id="badge-report" class="tab-count">0</span>
+        </button>
+      </div>
+      <div class="file-status">
+        <span class="status-dot"></span>
+        <span id="fileMeta">신규 회의 · 자동 저장됨</span>
+      </div>
+    </div>
+  </nav>
+  </div>
+
+  <main>
+    <!-- STEP 1: 안건 관리 (Dashboard + Agenda 설정 + 회의 전 통합) -->
+    <section id="tab-manage">
+      <div class="kpi-grid" id="metrics"></div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input id="manageSearch" class="search-input" placeholder="Project, 안건, 담당자 검색..." oninput="renderManage()" />
+            <select id="sheetFilter" class="filter-select" onchange="renderManage()"><option value="">영역(시트) 전체</option></select>
+            <select id="ownerFilter" class="filter-select" onchange="renderManage()"><option value="">담당자 전체</option></select>
+            <select id="statusFilter" class="filter-select" onchange="renderManage()"><option value="">상태 전체</option></select>
+            <select id="visibilityFilter" class="filter-select" onchange="renderManage()">
+              <option value="">노출 전체</option>
+              <option value="Y">회의 노출만</option>
+              <option value="N">숨김만</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn-ghost" onclick="sortAgendaByPriority()">우선순위 정렬</button>
+            <button class="btn-primary" onclick="openItemModal(null, '주관자 Agenda')">+ 안건 추가</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="manageTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: 회의 진행 (회의 중 집중 모드) -->
+    <section id="tab-meeting" class="hidden">
+      <div class="meeting-header no-print">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="meetingSheetFilter" class="filter-select" onchange="renderMeeting()"><option value="">영역(시트) 전체</option></select>
+          <select id="meetingStatusFilter" class="filter-select" onchange="renderMeeting()"><option value="">진행현황 전체</option></select>
+          <select id="meetingPriorityFilter" class="filter-select" onchange="renderMeeting()">
+            <option value="">중요도 전체</option>
+            <option value="High">High (높음)</option>
+            <option value="Medium">Medium 이상 (중간+높음)</option>
+            <option value="Low">Low 이상 (전체)</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="meetingIssueRate" class="issue-rate-badge zero" title="클릭하면 이슈(블락) 항목만 필터링합니다" onclick="toggleIssueFilter()">이슈(블락) 0% (0/0)</button>
+          <button class="btn-primary" onclick="openItemModal(null, '회의 중 Agenda 추가')">+ 회의 중 안건 추가</button>
+          <button class="btn-dark" onclick="showTab('report')">보고서 보기 →</button>
+        </div>
+      </div>
+      <div id="meetingCards"></div>
+    </section>
+
+    <!-- STEP 3: 보고서 / 공유 (회의 끝) -->
+    <section id="tab-report" class="hidden">
+      <div class="report-toolbar no-print">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:240px">
+          <label for="outlookTo" style="font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap">Outlook 수신자</label>
+          <input id="outlookTo" class="meta-input" style="flex:1;max-width:340px" placeholder="비워두면 Outlook에서 직접 입력" oninput="saveState()" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="weeklyPptxBtn" class="btn-primary" onclick="exportWeeklyReportPptx()">주간업무 생성 (PPTX)</button>
+          <button class="btn-ghost" onclick="generateReport();toast('보고서를 새로고침했습니다.')">새로고침</button>
+          <button class="btn-dark" onclick="copyReportForOutlook()">Outlook용 복사</button>
+          <button class="btn-amber" onclick="openOutlookApp()">Outlook 앱</button>
+          <button class="btn-amber" onclick="openOutlookWeb()">Outlook Web</button>
+          <button class="btn-ghost" onclick="window.print()">인쇄 / PDF</button>
+          <button class="btn-green" title="저장한 파일의 Action_Items 시트가 실제 안건 DB입니다." onclick="exportWorkbook()">Excel 저장</button>
+        </div>
+      </div>
+      <div id="execWeeklyBuilder" class="exec-panel no-print"></div>
+      <div id="report" class="report-sheet"></div>
+    </section>
+  </main>
+
+  <!-- Unified Add / Edit Item Modal -->
+  <div id="itemModalBackdrop" class="modal-backdrop hidden no-print" onclick="if(event.target===this)closeItemModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')saveItemModal()">
+      <div class="modal-head">
+        <h3 id="modalTitle">안건 추가</h3>
+        <button class="btn-ghost btn-sm" onclick="closeItemModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mItemId" />
+        <input type="hidden" id="mSource" />
+
+        <div>
+          <label class="field-label" for="mTitle">안건명 *</label>
+          <input id="mTitle" class="modal-title-input" placeholder="예: Shop별 KPI 취합 및 관리 주체 확정" />
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="mSheet">영역 (시트)</label>
+            <select id="mSheet" class="field-select" onchange="onModalSheetChange()"></select>
+            <input id="mSheetCustom" class="field-input smart-custom-input hidden" placeholder="새 영역명 입력" />
+          </div>
+          <div>
+            <label class="field-label" for="mProject">Project</label>
+            <select id="mProject" class="field-select" onchange="toggleSmartCustom('mProject','mProjectCustom')"></select>
+            <input id="mProjectCustom" class="field-input smart-custom-input hidden" placeholder="새 Project명 입력" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="mOwner">담당자</label>
+            <select id="mOwner" class="field-select" onchange="toggleSmartCustom('mOwner','mOwnerCustom')"></select>
+            <input id="mOwnerCustom" class="field-input smart-custom-input hidden" placeholder="담당자 이름 입력" />
+          </div>
+          <div>
+            <label class="field-label" for="mDue">납기 (주차)</label>
+            <select id="mDue" class="field-select" onchange="toggleSmartCustom('mDue','mDueCustom')"></select>
+            <input id="mDueCustom" class="field-input smart-custom-input hidden" placeholder="예: W24 / 2026-06-12" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="mPriority">중요도</label>
+            <select id="mPriority" class="field-select">
+              <option value="High">High (높음)</option>
+              <option value="Medium" selected>Medium (보통)</option>
+              <option value="Low">Low (낮음)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="mStatus">진행현황</label>
+            <select id="mStatus" class="field-select" onchange="syncModalCompletionField()"></select>
+          </div>
+        </div>
+
+        <div onpaste="handleLatestPaste(event,'__MODAL__')">
+          <div class="field-head-row">
+            <label class="field-label" for="mUpdate">최근 내용 / 메모</label>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button type="button" class="btn-ghost btn-sm" title="편집 가능한 표 추가 (엑셀 복사 후 Ctrl+V 가능)" onclick="addTableAttachment('__MODAL__')">+ 표</button>
+              <button type="button" class="btn-ghost btn-sm" title="사진 첨부 (캡처 후 Ctrl+V 가능)" onclick="triggerImageUpload('__MODAL__')">+ 사진</button>
+              <button type="button" class="btn-ghost btn-sm" title="SharePoint 또는 웹 링크 추가" onclick="addLinkAttachment('__MODAL__')">+ 링크</button>
+            </div>
+          </div>
+          <textarea id="mUpdate" class="field-textarea" style="min-height:76px" placeholder="현재 진행 상황이나 논의할 핵심 내용 (캡처 사진·엑셀 표 Ctrl+V 붙여넣기 가능)"></textarea>
+          <div id="mAttachmentsWrap"></div>
+        </div>
+
+        <details id="mAdvanced" class="modal-advanced">
+          <summary>세부 설정 (Sub Project · 질문 · 노출/보고)</summary>
+          <div class="modal-advanced-body">
+            <div>
+              <label class="field-label" for="mSub">Sub Project (CATEGORY-2)</label>
+              <input id="mSub" class="field-input" placeholder="예: KPI 선정" />
+            </div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="mVisibility">회의 노출</label>
+                <select id="mVisibility" class="field-select">
+                  <option value="Y" selected>Y (노출)</option>
+                  <option value="N">N (숨김)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="mReport">보고 후보</label>
+                <select id="mReport" class="field-select">
+                  <option value="Y" selected>Y (포함)</option>
+                  <option value="N">N (제외)</option>
+                </select>
+              </div>
+            </div>
+            <div id="mCompletionWrap" class="hidden">
+              <label class="field-label" for="mCompletion">완료 보고 상태</label>
+              <select id="mCompletion" class="field-select"></select>
+            </div>
+            <div>
+              <label class="field-label" for="mQuestion">확인 질문</label>
+              <input id="mQuestion" class="field-input" placeholder="예: KPI 관리 주체 확정 필요" />
+            </div>
+            <div id="mHistoryWrap" class="hidden">
+              <label class="field-label" for="mHistory">기존 History (Excel)</label>
+              <textarea id="mHistory" class="field-textarea" style="min-height:56px;background:#fff" placeholder="Excel History 내용"></textarea>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="modal-foot">
+        <div>
+          <button id="mDeleteBtn" class="btn-danger-ghost hidden" onclick="deleteItemFromModal()">삭제</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:11px;color:var(--muted)">Ctrl+Enter 저장</span>
+          <button class="btn-ghost" onclick="closeItemModal()">취소</button>
+          <button class="btn-primary" onclick="saveItemModal()">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap no-print"></div>
+  <input id="attachImageInput" type="file" accept="image/*" multiple class="hidden" onchange="onAttachImageSelected(event)" />
+  <div id="imgLightboxBackdrop" class="modal-backdrop hidden no-print" onclick="closeLightbox()">
+    <img id="imgLightboxImg" class="lightbox-img" alt="첨부 이미지 확대" onclick="event.stopPropagation()" />
+  </div>
+  <div id="dropOverlay" class="drop-overlay hidden no-print">
+    <div class="drop-overlay-box">여기에 Excel DB 파일을 놓아 불러오기 (.xlsx / .xls)</div>
+  </div>
+
+  <!-- Hidden fields for compatibility -->
+  <input id="meetingDisplay" type="hidden" />
+  <input id="meetingWeek" type="hidden" />
+
+<script>
+const STATUS = ["신규", "진행 중", "대기", "이슈", "완료", "중단", "보류"];
+const COMPLETION_STATUS = ["", "기완료-보고제외", "최초완료-보고필요", "완료보고완료"];
+
+let items = [];
+let updateLogs = [];
+let meetingUpdates = [];
+let loadedFileName = "";
+let activeTab = "manage";
+let kpiFilter = "all";
+let meetingFilter = "all";
+let openQuickUpdateId = null;
+let attachImageTargetId = null;
+let modalAttachments = [];
+const editingLatestIds = new Set();
+
+function syncStickyOffset() {
+  const el = document.getElementById('stickyShell');
+  if (el) document.documentElement.style.setProperty('--sticky-h', el.offsetHeight + 'px');
+}
+
+const esc = v => String(v ?? "").replace(/[&<>'"]/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[s]));
+const normalize = v => String(v ?? "").trim();
+const short = (v, n = 140) => {
+  const t = normalize(v).replace(/\s+/g, ' ');
+  return t.length > n ? t.slice(0, n - 1) + '…' : t;
+};
+
+function toast(msg, type = '') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 250); }, 2400);
+}
+
+function localToday() {
+  const d = new Date();
+  const tz = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return tz.toISOString().slice(0, 10);
+}
+function koDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${y}년 ${m}월 ${d}일`;
+}
+function isoWeek(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const week = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+  return `W${String(week).padStart(2, '0')}`;
+}
+function meetingDateTag(iso) {
+  const src = iso || document.getElementById('meetingDate')?.value || localToday();
+  const [y, m, d] = src.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const dow = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dow);
+  const yy = String(date.getUTCFullYear()).slice(-2);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const week = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+  return `W${yy}${String(week).padStart(2, '0')}.${dow}`;
+}
+function appendActionToLatest(latestText, dateTag, actionText) {
+  const base = normalize(latestText);
+  const act = normalize(actionText);
+  if (!act) return base;
+  const line = `${dateTag}) ${act}`;
+  if (base.endsWith(line)) return base;
+  return base ? `${base}\n${line}` : line;
+}
+function mergePastActionPlans(silent = false) {
+  const curId = getMeetingId();
+  let mergedCount = 0;
+  let archivedLineCount = 0;
+  items.forEach(it => {
+    // 1) 이전 회의에서 완료(볼드 해제) 체크한 줄을 History로 이동하고 다음 회의 최근 내용에서 숨김
+    if (Array.isArray(it.Done_Lines) && it.Done_Lines.length) {
+      const pastDone = it.Done_Lines.filter(d => d && d.meetingId && d.meetingId !== curId);
+      if (pastDone.length) {
+        const pastSet = new Set(pastDone.map(d => normalize(d.text)));
+        const kept = [];
+        const moved = [];
+        String(it.Latest_Update || '').split(/\r?\n/).forEach(line => {
+          const norm = normalize(line);
+          if (norm && pastSet.has(norm)) {
+            const meta = pastDone.find(d => normalize(d.text) === norm);
+            moved.push(`[완료 ${meta?.dateTag || ''}] ${norm}`.replace('[완료 ] ', '[완료] '));
+          } else {
+            kept.push(line);
+          }
+        });
+        if (moved.length) {
+          it.Latest_Update = kept.join('\n').replace(/^\n+|\n+$/g, '');
+          it.History = [normalize(it.History), ...moved].filter(Boolean).join('\n');
+          archivedLineCount += moved.length;
+        }
+        it.Done_Lines = it.Done_Lines.filter(d => !d || !d.meetingId || d.meetingId === curId);
+        it.Last_Modified = nowText();
+      }
+    }
+
+    // 2) 지난 회의 Action Plan 병합 및 새 회의용 초기화
+    const prevAction = normalize(it.Next_Action);
+    const prevMid = normalize(it.Next_Action_Meeting_ID);
+    if (!prevAction) return;
+    if (prevMid && prevMid === curId) return;
+    if (!it.Next_Action_Merged) {
+      const tag = it.Next_Action_Date_Tag || it.Latest_Week || meetingDateTag();
+      it.Latest_Update = appendActionToLatest(it.Latest_Update, tag, prevAction);
+      mergedCount++;
+    }
+    it.Next_Action = '';
+    it.Next_Action_Merged = false;
+    it.Next_Action_Meeting_ID = '';
+    it.Next_Action_Date_Tag = '';
+    it.Last_Modified = nowText();
+  });
+  if (!silent && (mergedCount > 0 || archivedLineCount > 0)) {
+    const parts = [];
+    if (archivedLineCount > 0) parts.push(`완료 줄 ${archivedLineCount}건 숨김(History 이동)`);
+    if (mergedCount > 0) parts.push(`지난 Action Plan ${mergedCount}건 병합`);
+    toast(`다음 회의 반영: ${parts.join(' · ')}`, 'success');
+  }
+}
+
+function isLineDone(it, lineText) {
+  const norm = normalize(lineText);
+  return Array.isArray(it.Done_Lines) && it.Done_Lines.some(d => normalize(d.text) === norm);
+}
+
+function toggleLineDone(id, lineIdx) {
+  const it = items.find(x => x.Item_ID === id);
+  if (!it) return;
+  const lines = String(it.Latest_Update || '').split(/\r?\n/).filter(l => normalize(l));
+  const lineText = normalize(lines[lineIdx]);
+  if (!lineText) return;
+  if (!Array.isArray(it.Done_Lines)) it.Done_Lines = [];
+  const existingIdx = it.Done_Lines.findIndex(d => normalize(d.text) === lineText);
+  if (existingIdx >= 0) {
+    it.Done_Lines.splice(existingIdx, 1);
+  } else {
+    it.Done_Lines.push({ text: lineText, meetingId: getMeetingId(), dateTag: meetingDateTag() });
+  }
+  markTouched(it);
+  saveState();
+  updateCountsAndMeta();
+  renderMeeting();
+}
+
+function toggleLatestEditMode(id) {
+  if (editingLatestIds.has(id)) {
+    editingLatestIds.delete(id);
+  } else {
+    editingLatestIds.add(id);
+  }
+  renderMeeting();
+  if (editingLatestIds.has(id)) {
+    setTimeout(() => document.getElementById('latest_' + id)?.focus(), 20);
+  }
+}
+
+function archiveDoneLinesNow(id) {
+  const it = items.find(x => x.Item_ID === id);
+  if (!it || !Array.isArray(it.Done_Lines) || !it.Done_Lines.length) return;
+  const doneSet = new Set(it.Done_Lines.map(d => normalize(d.text)));
+  const kept = [];
+  const moved = [];
+  String(it.Latest_Update || '').split(/\r?\n/).forEach(line => {
+    const norm = normalize(line);
+    if (norm && doneSet.has(norm)) {
+      const meta = it.Done_Lines.find(d => normalize(d.text) === norm);
+      moved.push(`[완료 ${meta?.dateTag || meetingDateTag()}] ${norm}`);
+    } else {
+      kept.push(line);
+    }
+  });
+  it.Latest_Update = kept.join('\n').replace(/^\n+|\n+$/g, '');
+  if (moved.length) it.History = [normalize(it.History), ...moved].filter(Boolean).join('\n');
+  it.Done_Lines = [];
+  it.Last_Modified = nowText();
+  saveState();
+  renderAll();
+  toast(`완료 처리된 ${moved.length}줄을 History로 정리했습니다.`, 'success');
+}
+function nowText() {
+  const d = new Date();
+  const tz = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return tz.toISOString().slice(0, 16).replace('T', ' ');
+}
+
+function syncDateFields() {
+  const iso = document.getElementById('meetingDate').value || localToday();
+  const week = isoWeek(iso);
+  const display = `${koDate(iso)} (${week})`;
+  document.getElementById('meetingDisplay').value = display;
+  document.getElementById('meetingWeek').value = week;
+  document.getElementById('meetingBadge').textContent = display;
+}
+
+function priorityNoToLevel(v) {
+  const n = Number(v);
+  return n === 1 ? 'High' : n === 2 ? 'Medium' : n === 3 ? 'Low' : normalize(v) || 'Medium';
+}
+function priorityLevelToNo(v) {
+  return v === 'High' ? 1 : v === 'Medium' ? 2 : v === 'Low' ? 3 : '';
+}
+function makeItemId() {
+  let max = 0;
+  items.forEach(i => {
+    const m = String(i.Item_ID || '').match(/AI-(\d+)/);
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  return 'AI-' + String(max + 1).padStart(4, '0');
+}
+function makeLogId() {
+  return 'LOG-' + String(updateLogs.length + meetingUpdates.length + 1).padStart(5, '0');
+}
+function itemTitle(project, sub, topic) {
+  project = normalize(project);
+  sub = normalize(sub);
+  topic = normalize(topic);
+  if (topic && topic !== '진척사항') return topic;
+  if (sub && sub !== '진척사항' && !/^\d+$/.test(sub)) return sub;
+  if (project) return sub ? `${project} (${sub})` : `${project} 진행상황`;
+  return '미지정 Agenda';
+}
+function cleanExcelVal(v) {
+  const s = normalize(v);
+  return /^#(VALUE|REF|N\/A|NAME\?|DIV\/0!|NUM!)/i.test(s) ? '' : s;
+}
+
+function pill(v) {
+  const cls = v === 'High' ? 'high' : v === 'Medium' ? 'medium' : v === 'Low' ? 'low' : '';
+  return `<span class="pill ${cls}">${esc(v || '-')}</span>`;
+}
+function statusPill(v) {
+  const cls = v === '완료' ? 'done' : v === '이슈' ? 'issue' : (v === '대기' || v === '보류') ? 'warn' : v === '신규' ? 'new' : '';
+  return `<span class="pill ${cls}">${esc(v || '-')}</span>`;
+}
+function completionPill(v) {
+  if (!v) return '';
+  const cls = (v === '기완료-보고제외' || v === '완료보고완료') ? 'hide' : v === '최초완료-보고필요' ? 'warn' : '';
+  return `<span class="pill ${cls}">${esc(v)}</span>`;
+}
+
+function mapLegacyTab(name) {
+  if (name === 'dashboard' || name === 'agenda' || name === 'pre') return 'manage';
+  if (name === 'during') return 'meeting';
+  if (name === 'end') return 'report';
+  return ['manage', 'meeting', 'report'].includes(name) ? name : 'manage';
+}
+
+function showTab(name) {
+  activeTab = mapLegacyTab(name);
+  document.querySelectorAll('.step-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+  ['manage', 'meeting', 'report'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== activeTab));
+  if (activeTab === 'manage') renderManage();
+  if (activeTab === 'meeting') renderMeeting();
+  if (activeTab === 'report') generateReport();
+  saveState();
+}
+
+function kpi() {
+  return {
+    total: items.length,
+    agenda: items.filter(meetingVisible).length,
+    done: items.filter(i => i.Status === '완료').length,
+    issue: items.filter(i => i.Status === '이슈').length,
+    report: items.filter(i => i.Report_Flag === 'Y' || needsCompletionReport(i)).length
+  };
+}
+
+function recomputeVisibility(i) {
+  if (i.Status === '완료') {
+    if (!i.Completion_Report_Status) {
+      i.Completion_Report_Status = '최초완료-보고필요';
+      i.Completion_First_At = nowText();
+      i.Report_Flag = 'Y';
+    }
+    i.Meeting_Visibility = i.Completion_Report_Status === '최초완료-보고필요' ? 'Y' : 'N';
+  } else if (i.Status === '중단') {
+    i.Meeting_Visibility = 'N';
+  } else if (i.Completion_Report_Status === '기완료-보고제외' || i.Completion_Report_Status === '완료보고완료') {
+    i.Meeting_Visibility = 'N';
+  } else {
+    i.Meeting_Visibility = i.Meeting_Visibility || 'Y';
+  }
+}
+
+function needsCompletionReport(i) {
+  return i.Status === '완료' && i.Completion_Report_Status === '최초완료-보고필요';
+}
+function meetingVisible(i) {
+  return i.Meeting_Visibility === 'Y' || needsCompletionReport(i);
+}
+
+function markTouched(it) {
+  if (!it) return;
+  it.Touched_Meeting_ID = getMeetingId();
+  it.Last_Modified = nowText();
+}
+
+function setItem(id, key, val) {
+  const it = items.find(x => x.Item_ID === id);
+  if (!it) return;
+  it[key] = val;
+  markTouched(it);
+  if (key === 'Priority_Level') it.Priority_No = priorityLevelToNo(val);
+  if (key === 'Status' && val !== '완료') it.Completion_Report_Status = '';
+  if (key === 'Status' || key === 'Completion_Report_Status' || key === 'Meeting_Visibility') recomputeVisibility(it);
+  saveState();
+  renderAll(false);
+}
+
+function toggleItemFlag(id, key) {
+  const it = items.find(x => x.Item_ID === id);
+  if (!it) return;
+  setItem(id, key, it[key] === 'Y' ? 'N' : 'Y');
+}
+
+function moveItem(id, dir) {
+  const idx = items.findIndex(i => i.Item_ID === id);
+  if (idx < 0) return;
+  const ni = idx + dir;
+  if (ni < 0 || ni >= items.length) return;
+  [items[idx], items[ni]] = [items[ni], items[idx]];
+  items.forEach((i, n) => i.Sort_Order = n + 1);
+  saveState();
+  renderAll(false);
+}
+
+function deleteItem(id) {
+  if (!confirm('이 안건을 삭제할까요?')) return;
+  items = items.filter(i => i.Item_ID !== id);
+  updateLogs = updateLogs.filter(l => l.Item_ID !== id);
+  meetingUpdates = meetingUpdates.filter(u => u.Item_ID !== id);
+  if (openQuickUpdateId === id) openQuickUpdateId = null;
+  saveState();
+  renderAll();
+  toast('안건을 삭제했습니다.');
+}
+
+function sortAgendaByPriority() {
+  const weight = { High: 1, Medium: 2, Low: 3 };
+  items.sort((a, b) => (weight[a.Priority_Level] || 9) - (weight[b.Priority_Level] || 9) || String(a.Project).localeCompare(String(b.Project)));
+  items.forEach((i, n) => i.Sort_Order = n + 1);
+  saveState();
+  renderAll();
+  toast('우선순위 기준으로 정렬했습니다.');
+}
+
+function updateCountsAndMeta() {
+  const m = kpi();
+  const rptCount = reportItems().length;
+  const wkCount = items.filter(i => i.Weekly_Report_Flag === 'Y').length;
+  document.getElementById('badge-manage').textContent = m.total;
+  document.getElementById('badge-meeting').textContent = m.agenda;
+  document.getElementById('badge-report').textContent = rptCount;
+  const wkBtn = document.getElementById('weeklyPptxBtn');
+  if (wkBtn) wkBtn.textContent = `주간업무 생성 (PPTX · ${wkCount}건)`;
+  document.getElementById('fileMeta').textContent = loadedFileName ? `${loadedFileName} · ${m.total}건` : `신규 회의 · ${m.total}건`;
+}
+
+function refreshFilters() {
+  const curSheet = document.getElementById('sheetFilter')?.value || '';
+  const curMeetSheet = document.getElementById('meetingSheetFilter')?.value || '';
+  const curOwner = document.getElementById('ownerFilter').value;
+  const curStatus = document.getElementById('statusFilter').value;
+  const sheets = [...new Set(items.map(i => normalize(i.Source_Sheet)).filter(Boolean))];
+  const sheetOpts = '<option value="">영역(시트) 전체</option>' + sheets.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  const sf = document.getElementById('sheetFilter');
+  if (sf) { sf.innerHTML = sheetOpts; sf.value = sheets.includes(curSheet) ? curSheet : ''; }
+  const msf = document.getElementById('meetingSheetFilter');
+  if (msf) { msf.innerHTML = sheetOpts; msf.value = sheets.includes(curMeetSheet) ? curMeetSheet : ''; }
+  const owners = [...new Set(items.map(i => normalize(i.Owner)).filter(Boolean))].sort();
+  const curMeetStatus = document.getElementById('meetingStatusFilter')?.value || '';
+  document.getElementById('ownerFilter').innerHTML = '<option value="">담당자 전체</option>' + owners.map(o => `<option ${o === curOwner ? 'selected' : ''}>${esc(o)}</option>`).join('');
+  document.getElementById('statusFilter').innerHTML = '<option value="">상태 전체</option>' + STATUS.map(s => `<option ${s === curStatus ? 'selected' : ''}>${s}</option>`).join('');
+  const ms = document.getElementById('meetingStatusFilter');
+  if (ms) {
+    ms.innerHTML = '<option value="">진행현황 전체</option>' + STATUS.map(s => `<option value="${s}" ${s === curMeetStatus ? 'selected' : ''}>${s}</option>`).join('');
+  }
+  document.getElementById('mStatus').innerHTML = STATUS.map(s => `<option value="${s}">${s}</option>`).join('');
+  document.getElementById('mCompletion').innerHTML = COMPLETION_STATUS.map(s => `<option value="${s}">${s || '(없음)'}</option>`).join('');
+}
+
+function renderAll(force = true) {
+  syncDateFields();
+  refreshFilters();
+  updateCountsAndMeta();
+  if (activeTab === 'manage' || force) renderManage();
+  if (activeTab === 'meeting' || force) renderMeeting();
+  if (activeTab === 'report' || force) generateReport();
+}
+
+/* STEP 1: 안건 관리 */
+function setKpiFilter(f) {
+  kpiFilter = kpiFilter === f ? 'all' : f;
+  renderManage();
+}
+
+function toggleQuickUpdate(id) {
+  openQuickUpdateId = openQuickUpdateId === id ? null : id;
+  renderManage();
+  if (openQuickUpdateId) {
+    setTimeout(() => document.getElementById('pre_' + id)?.focus(), 30);
+  }
+}
+
+function renderManage() {
+  const m = kpi();
+  const kpiCards = [
+    ['all', '전체 안건', m.total],
+    ['agenda', '회의 안건 (노출)', m.agenda],
+    ['issue', '이슈', m.issue],
+    ['done', '완료', m.done],
+    ['report', '보고 후보', m.report]
+  ];
+  document.getElementById('metrics').innerHTML = kpiCards.map(([key, label, val]) => `
+    <button class="kpi-card ${kpiFilter === key ? 'active' : ''}" onclick="setKpiFilter('${key}')">
+      <span class="kpi-label">${label}</span>
+      <span class="kpi-value">${val}</span>
+    </button>
+  `).join('');
+
+  const q = normalize(document.getElementById('manageSearch').value).toLowerCase();
+  const sheet = document.getElementById('sheetFilter')?.value || '';
+  const owner = document.getElementById('ownerFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const vis = document.getElementById('visibilityFilter').value;
+
+  let list = items.filter(i => {
+    if (kpiFilter === 'agenda' && !meetingVisible(i)) return false;
+    if (kpiFilter === 'issue' && i.Status !== '이슈') return false;
+    if (kpiFilter === 'done' && i.Status !== '완료') return false;
+    if (kpiFilter === 'report' && !(i.Report_Flag === 'Y' || needsCompletionReport(i))) return false;
+    if (sheet && i.Source_Sheet !== sheet) return false;
+    if (owner && i.Owner !== owner) return false;
+    if (status && i.Status !== status) return false;
+    if (vis && i.Meeting_Visibility !== vis) return false;
+    if (q && !`${i.Item_ID} ${i.Source_Sheet || ''} ${i.Project} ${i.Sub_Project} ${i.Item_Title} ${i.Owner} ${i.Latest_Update}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (!items.length) {
+    document.getElementById('manageTable').innerHTML = `
+      <tr><td>
+        <div class="empty-state">
+          <h3>등록된 안건이 없습니다</h3>
+          <p>상단에서 기존 Excel 파일을 불러오거나, 새 안건을 직접 추가해 회의를 시작하세요.</p>
+          <div style="display:flex;gap:8px;justify-content:center">
+            <button class="btn-ghost" onclick="document.getElementById('fileInput').click()">Excel 불러오기</button>
+            <button class="btn-primary" onclick="openItemModal(null, '주관자 Agenda')">+ 첫 안건 추가</button>
+          </div>
+        </div>
+      </td></tr>`;
+    return;
+  }
+
+  const rows = list.map(i => {
+    const rowCls = needsCompletionReport(i) ? 'row-highlight' : (!meetingVisible(i) ? 'row-hidden' : '');
+    const crumb = [i.Source_Sheet, i.Project, i.Sub_Project].filter(Boolean).join(' · ');
+    const quickRow = openQuickUpdateId === i.Item_ID ? `
+      <tr class="quick-update-row">
+        <td colspan="8">
+          <div class="quick-update-box">
+            <textarea id="pre_${i.Item_ID}" placeholder="회의 전 진행상황 업데이트를 입력하세요...">${esc(i.Pre_Draft || '')}</textarea>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <button class="btn-primary btn-sm" onclick="saveUpdate('${i.Item_ID}','회의 전')">업데이트 저장</button>
+              <button class="btn-ghost btn-sm" onclick="toggleQuickUpdate('${i.Item_ID}')">닫기</button>
+            </div>
+          </div>
+        </td>
+      </tr>` : '';
+
+    return `
+      <tr class="${rowCls}">
+        <td style="white-space:nowrap">
+          <button class="btn-ghost btn-icon" title="위로" onclick="moveItem('${i.Item_ID}',-1)">▲</button>
+          <button class="btn-ghost btn-icon" title="아래로" onclick="moveItem('${i.Item_ID}',1)">▼</button>
+        </td>
+        <td class="item-title-cell">
+          <div class="item-breadcrumb">${esc(i.Item_ID)}${crumb ? ' · ' + esc(crumb) : ''}</div>
+          <div class="item-name" onclick="openItemModal('${i.Item_ID}')">${esc(i.Item_Title)}</div>
+          ${i.Latest_Update ? `<div class="item-preview" title="${esc(stripAttachTokens(i.Latest_Update))}">${i.Latest_Week ? `[${esc(i.Latest_Week)}] ` : ''}${esc(short(stripAttachTokens(i.Latest_Update), 90))}</div>` : ''}
+        </td>
+        <td>${esc(i.Owner || '-')}</td>
+        <td style="white-space:nowrap">${esc(i.Due_Week || i.Due_Date || '-')}</td>
+        <td>${pill(i.Priority_Level)}</td>
+        <td>
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+            <select class="inline-select" onchange="setItem('${i.Item_ID}','Status',this.value)">
+              ${STATUS.map(s => `<option ${i.Status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            ${completionPill(i.Completion_Report_Status)}
+          </div>
+        </td>
+        <td style="white-space:nowrap">
+          <span class="pill toggle ${meetingVisible(i) ? 'on' : 'off'}" title="회의 노출 전환" onclick="toggleItemFlag('${i.Item_ID}','Meeting_Visibility')">회의 ${meetingVisible(i) ? 'ON' : 'OFF'}</span>
+          <span class="pill toggle ${i.Report_Flag === 'Y' ? 'on' : 'off'}" title="보고 후보 전환" onclick="toggleItemFlag('${i.Item_ID}','Report_Flag')">보고 ${i.Report_Flag === 'Y' ? 'Y' : 'N'}</span>
+        </td>
+        <td style="white-space:nowrap">
+          <button class="btn-ghost btn-sm" onclick="toggleQuickUpdate('${i.Item_ID}')">사전 업데이트</button>
+          <button class="btn-ghost btn-sm" onclick="openItemModal('${i.Item_ID}')">수정</button>
+        </td>
+      </tr>${quickRow}`;
+  }).join('');
+
+  document.getElementById('manageTable').innerHTML = `
+    <thead>
+      <tr>
+        <th style="width:74px">순서</th>
+        <th>안건 / 최근 내용</th>
+        <th style="width:100px">담당자</th>
+        <th style="width:96px">납기</th>
+        <th style="width:80px">우선순위</th>
+        <th style="width:130px">상태</th>
+        <th style="width:130px">노출 / 보고</th>
+        <th style="width:155px">작업</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows || '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">조건에 맞는 안건이 없습니다.</td></tr>'}
+    </tbody>`;
+}
+
+/* STEP 2: 회의 진행 */
+function toggleIssueFilter() {
+  const sel = document.getElementById('meetingStatusFilter');
+  if (!sel) return;
+  sel.value = sel.value === '이슈' ? '' : '이슈';
+  renderMeeting();
+}
+
+function updateMeetingIssueRate() {
+  const el = document.getElementById('meetingIssueRate');
+  if (!el) return;
+  const activeItems = items.filter(i => i.Status !== '완료' && i.Status !== '중단');
+  const issueCount = activeItems.filter(i => i.Status === '이슈').length;
+  const pct = activeItems.length ? Math.round((issueCount / activeItems.length) * 1000) / 10 : 0;
+  el.textContent = `이슈(블락) ${pct}% (${issueCount}/${activeItems.length})`;
+  el.classList.toggle('zero', issueCount === 0);
+}
+
+function agendaItems() {
+  return [...items].filter(meetingVisible).sort((a, b) => Number(a.Sort_Order || 9999) - Number(b.Sort_Order || 9999));
+}
+
+/* 최근 내용 표 / 사진 첨부 */
+function ensureAttachments(it) {
+  if (!Array.isArray(it.Attachments)) it.Attachments = [];
+  return it.Attachments;
+}
+
+function makeAttachId() {
+  return 'ATT-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+}
+
+const ATT_TOKEN_RE = /^\[\[ATT:([A-Za-z0-9_-]+)\]\]$/;
+const stripAttachTokens = txt => String(txt || '').split(/\r?\n/).filter(l => !ATT_TOKEN_RE.test(normalize(l))).join('\n');
+
+function getAttachCtx(targetId) {
+  if (targetId === '__MODAL__') {
+    return {
+      isModal: true,
+      list: modalAttachments,
+      setList: next => { modalAttachments = next; },
+      getText: () => document.getElementById('mUpdate')?.value || '',
+      setText: v => { const el = document.getElementById('mUpdate'); if (el) el.value = v; },
+      textareaEl: () => document.getElementById('mUpdate'),
+      touch: () => {},
+      refresh: renderModalAttachments
+    };
+  }
+  const it = items.find(x => x.Item_ID === targetId);
+  if (!it) return null;
+  return {
+    isModal: false,
+    item: it,
+    list: ensureAttachments(it),
+    setList: next => { it.Attachments = next; },
+    getText: () => String(it.Latest_Update || ''),
+    setText: v => { it.Latest_Update = v; const el = document.getElementById('latest_' + targetId); if (el) el.value = v; },
+    textareaEl: () => document.getElementById('latest_' + targetId),
+    touch: () => { markTouched(it); saveState(); },
+    refresh: renderMeeting
+  };
+}
+
+function insertAttachmentToken(targetId, attId) {
+  const ctx = getAttachCtx(targetId);
+  if (!ctx) return;
+  const token = `[[ATT:${attId}]]`;
+  const ta = ctx.textareaEl();
+  if (ta && !ta.classList.contains('hidden')) {
+    const val = ta.value || '';
+    const start = typeof ta.selectionStart === 'number' ? ta.selectionStart : val.length;
+    const end = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : val.length;
+    const before = val.slice(0, start);
+    const after = val.slice(end);
+    const lead = before && !before.endsWith('\n') ? '\n' : '';
+    const trail = after && !after.startsWith('\n') ? '\n' : '';
+    const next = before + lead + token + trail + after;
+    ctx.setText(next);
+    return;
+  }
+  const cur = ctx.getText();
+  ctx.setText(cur ? `${cur.replace(/\s+$/, '')}\n${token}` : token);
+}
+
+function moveAttachmentLine(targetId, attId, dir) {
+  const ctx = getAttachCtx(targetId);
+  if (!ctx) return;
+  const token = `[[ATT:${attId}]]`;
+  let lines = ctx.getText().split(/\r?\n/).filter(l => normalize(l));
+  let idx = lines.findIndex(l => normalize(l) === token);
+  if (idx < 0) {
+    lines.push(token);
+    idx = lines.length - 1;
+  }
+  const nextIdx = idx + dir;
+  if (nextIdx < 0 || nextIdx >= lines.length) return;
+  [lines[idx], lines[nextIdx]] = [lines[nextIdx], lines[idx]];
+  ctx.setText(lines.join('\n'));
+  ctx.touch();
+  ctx.refresh();
+}
+
+function setAttachPreset(targetId, attId, size) {
+  const ctx = getAttachCtx(targetId);
+  const att = ctx?.list?.find(a => a.id === attId);
+  if (!att) return;
+  if (att.type === 'image') {
+    const map = { S: [190, 130], M: [340, 230], L: [560, 380] };
+    const [w, h] = map[size] || map.M;
+    att.width = w;
+    att.height = h;
+  } else {
+    const map = { S: [280, null], M: [440, null], L: [null, null] };
+    const [w, h] = map[size] || map.L;
+    att.width = w;
+    att.height = h;
+  }
+  ctx.touch();
+  ctx.refresh();
+}
+
+function startAttachResize(e, targetId, attId, cardEl) {
+  e.preventDefault();
+  e.stopPropagation();
+  const startX = e.clientX;
+  const startY = e.clientY;
+  const startW = cardEl.offsetWidth;
+  const startH = cardEl.offsetHeight;
+  const parentW = cardEl.parentElement?.clientWidth || 800;
+  const isTable = cardEl.classList.contains('attach-table-card');
+  const minW = isTable ? 220 : 140;
+  const minH = isTable ? 88 : 100;
+
+  const onMove = ev => {
+    const nw = Math.max(minW, Math.min(parentW, Math.round(startW + (ev.clientX - startX))));
+    const nh = Math.max(minH, Math.min(720, Math.round(startH + (ev.clientY - startY))));
+    cardEl.style.width = nw + 'px';
+    cardEl.style.height = nh + 'px';
+  };
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    saveAttachSize(targetId, attId, cardEl);
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+}
+
+function renderModalAttachments() {
+  const wrap = document.getElementById('mAttachmentsWrap');
+  if (!wrap) return;
+  wrap.innerHTML = renderAttachmentsHtml({ Item_ID: '__MODAL__', Attachments: modalAttachments });
+}
+
+function renderSingleAttachmentHtml(targetId, a, showMove = true) {
+  const moveBtns = showMove
+    ? `<button type="button" class="attach-mini-btn" title="문장 위로 이동" onclick="moveAttachmentLine('${targetId}','${a.id}',-1)">▲</button><button type="button" class="attach-mini-btn" title="문장 아래로 이동" onclick="moveAttachmentLine('${targetId}','${a.id}',1)">▼</button>`
+    : '';
+  const sizeBtns = `<button type="button" class="attach-mini-btn" title="작게" onclick="setAttachPreset('${targetId}','${a.id}','S')">S</button><button type="button" class="attach-mini-btn" title="보통" onclick="setAttachPreset('${targetId}','${a.id}','M')">M</button><button type="button" class="attach-mini-btn" title="크게" onclick="setAttachPreset('${targetId}','${a.id}','L')">L</button>`;
+  const sz = [a.width ? `width:${a.width}px` : '', a.height ? `height:${a.height}px` : ''].filter(Boolean).join(';');
+
+  if (a.type === 'link') {
+    const url = safeWebUrl(a.url);
+    if (!url) return `<div>열 수 없는 링크: ${esc(a.url)} <button type="button" class="attach-mini-btn danger" onclick="removeAttachment('${targetId}','${a.id}')">삭제</button></div>`;
+    return `<div class="attach-table-bar" data-att-id="${a.id}">
+      <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(a.name || url)}</a>
+      <div style="display:flex;gap:3px;align-items:center">${moveBtns}<button type="button" class="attach-mini-btn danger" title="링크 삭제" onclick="removeAttachment('${targetId}','${a.id}')">삭제</button></div>
+    </div>`;
+  }
+  if (a.type === 'image' && a.dataUrl) {
+    return `
+      <div class="attach-img-card" style="${sz}" data-att-id="${a.id}">
+        <div class="attach-img-bar no-print">
+          <div style="display:flex;gap:3px;align-items:center">${moveBtns}${sizeBtns}</div>
+          <div style="display:flex;gap:3px;align-items:center">
+            <button type="button" class="attach-mini-btn" title="크게 보기" onclick="openLightbox('${targetId}','${a.id}')">확대</button>
+            <button type="button" class="attach-mini-btn danger" title="사진 삭제" onclick="removeAttachment('${targetId}','${a.id}')">×</button>
+          </div>
+        </div>
+        <div class="attach-img-body">
+          <img src="${a.dataUrl}" alt="${esc(a.name || '첨부 이미지')}" onclick="openLightbox('${targetId}','${a.id}')" />
+        </div>
+        <div class="attach-resize-handle no-print" title="드래그하여 크기 조절" onmousedown="startAttachResize(event,'${targetId}','${a.id}',this.parentElement)"></div>
+      </div>`;
+  }
+  if (a.type === 'table' && Array.isArray(a.rows)) {
+    const rows = a.rows.length ? a.rows : [['구분', '내용', '비고'], ['', '', '']];
+    return `
+      <div class="attach-table-card" style="${sz}" data-att-id="${a.id}">
+        <div class="attach-table-bar no-print">
+          <input class="attach-table-title" value="${esc(a.title || '첨부 표')}" placeholder="표 제목" onchange="updateTableTitle('${targetId}','${a.id}',this.value)" />
+          <div style="display:flex;gap:3px;flex-wrap:wrap;align-items:center">
+            ${moveBtns}${sizeBtns}
+            <button type="button" class="attach-mini-btn" onclick="mutateTable('${targetId}','${a.id}','addRow')">+행</button>
+            <button type="button" class="attach-mini-btn" onclick="mutateTable('${targetId}','${a.id}','delRow')">-행</button>
+            <button type="button" class="attach-mini-btn" onclick="mutateTable('${targetId}','${a.id}','addCol')">+열</button>
+            <button type="button" class="attach-mini-btn" onclick="mutateTable('${targetId}','${a.id}','delCol')">-열</button>
+            <button type="button" class="attach-mini-btn danger" onclick="removeAttachment('${targetId}','${a.id}')">삭제</button>
+          </div>
+        </div>
+        <div class="attach-table-wrap">
+          <table class="attach-table">
+            <tbody>
+              ${rows.map((r, rIdx) => `<tr>${r.map((cell, cIdx) =>
+                `<td contenteditable="true" onblur="updateTableCell('${targetId}','${a.id}',${rIdx},${cIdx},this.innerText)" onpaste="handleTableCellPaste(event,'${targetId}','${a.id}',${rIdx},${cIdx})">${esc(cell)}</td>`
+              ).join('')}</tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="attach-resize-handle no-print" title="드래그하여 표 크기 조절" onmousedown="startAttachResize(event,'${targetId}','${a.id}',this.parentElement)"></div>
+      </div>`;
+  }
+  return '';
+}
+
+function renderAttachmentsHtml(it, excludeIds = null) {
+  const targetId = it.Item_ID;
+  const list = (Array.isArray(it.Attachments) ? it.Attachments : []).filter(a => !excludeIds || !excludeIds.has(a.id));
+  if (!list.length) return '';
+  const showMove = targetId !== '__MODAL__';
+  return `<div class="attach-list">${list.map(a => renderSingleAttachmentHtml(targetId, a, showMove)).join('')}</div>`;
+}
+
+function saveAttachSize(targetId, attId, el) {
+  const ctx = getAttachCtx(targetId);
+  const att = ctx?.list?.find(a => a.id === attId);
+  if (!att || !el) return;
+  const w = Math.round(el.offsetWidth);
+  const h = Math.round(el.offsetHeight);
+  if (w > 0 && h > 0 && (att.width !== w || att.height !== h)) {
+    att.width = w;
+    att.height = h;
+    ctx.touch();
+  }
+}
+
+function addTableAttachment(targetId, initialRows = null, title = '첨부 표') {
+  const ctx = getAttachCtx(targetId);
+  if (!ctx) return;
+  const rows = initialRows || [['구분', '내용', '비고'], ['', '', ''], ['', '', '']];
+  const attId = makeAttachId();
+  ctx.list.push({ id: attId, type: 'table', title, rows });
+  insertAttachmentToken(targetId, attId);
+  ctx.touch();
+  ctx.refresh();
+  toast('표를 추가했습니다. ▲/▼로 문장 사이 이동, S/M/L 또는 우측 하단 드래그로 크기를 조절하세요.', 'success');
+}
+
+function safeWebUrl(value) {
+  try {
+    const url = new URL(String(value || '').trim());
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function addLinkAttachment(targetId) {
+  const ctx = getAttachCtx(targetId);
+  if (!ctx) return;
+  const value = prompt('SharePoint 또는 웹 주소를 입력하세요 (https:// 또는 http://).');
+  if (value === null) return;
+  const url = safeWebUrl(value);
+  if (!url) {
+    toast('올바른 http:// 또는 https:// 주소를 입력하세요.', 'error');
+    return;
+  }
+  const attId = makeAttachId();
+  ctx.list.push({ id: attId, type: 'link', url });
+  insertAttachmentToken(targetId, attId);
+  ctx.touch();
+  ctx.refresh();
+  toast('링크를 추가했습니다.', 'success');
+}
+
+function updateTableTitle(targetId, attId, val) {
+  const ctx = getAttachCtx(targetId);
+  const att = ctx?.list?.find(a => a.id === attId);
+  if (!att) return;
+  att.title = val;
+  ctx.touch();
+}
+
+function updateTableCell(targetId, attId, rIdx, cIdx, val) {
+  const ctx = getAttachCtx(targetId);
+  const att = ctx?.list?.find(a => a.id === attId);
+  if (!att || !att.rows?.[rIdx]) return;
+  att.rows[rIdx][cIdx] = String(val ?? '').replace(/\r?\n$/, '');
+  ctx.touch();
+}
+
+function mutateTable(targetId, attId, action) {
+  const ctx = getAttachCtx(targetId);
+  const att = ctx?.list?.find(a => a.id === attId);
+  if (!att || !Array.isArray(att.rows)) return;
+  const cols = att.rows[0]?.length || 3;
+  if (action === 'addRow') att.rows.push(Array(cols).fill(''));
+  if (action === 'delRow' && att.rows.length > 1) att.rows.pop();
+  if (action === 'addCol') att.rows.forEach(r => r.push(''));
+  if (action === 'delCol' && cols > 1) att.rows.forEach(r => r.pop());
+  ctx.touch();
+  ctx.refresh();
+}
+
+function parseTsvMatrix(text) {
+  const lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  const rows = lines.map(l => l.split('\t'));
+  const maxCols = Math.max(...rows.map(r => r.length), 0);
+  if (maxCols < 2) return null;
+  return rows.map(r => {
+    while (r.length < maxCols) r.push('');
+    return r;
+  });
+}
+
+function handleTableCellPaste(e, targetId, attId, startR, startC) {
+  const text = e.clipboardData?.getData('text/plain') || '';
+  if (!text.includes('\t')) return;
+  const matrix = parseTsvMatrix(text);
+  if (!matrix) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const ctx = getAttachCtx(targetId);
+  const att = ctx?.list?.find(a => a.id === attId);
+  if (!att) return;
+  const needRows = startR + matrix.length;
+  const curCols = att.rows[0]?.length || 1;
+  const needCols = Math.max(curCols, startC + matrix[0].length);
+  while (att.rows.length < needRows) att.rows.push(Array(needCols).fill(''));
+  att.rows.forEach(r => { while (r.length < needCols) r.push(''); });
+  matrix.forEach((mr, dr) => mr.forEach((val, dc) => { att.rows[startR + dr][startC + dc] = val; }));
+  ctx.touch();
+  ctx.refresh();
+  toast('엑셀 표 데이터를 붙여넣었습니다.', 'success');
+}
+
+function triggerImageUpload(targetId) {
+  attachImageTargetId = targetId;
+  const inp = document.getElementById('attachImageInput');
+  inp.value = '';
+  inp.click();
+}
+
+function compressImageFile(file, maxDim = 1280, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function attachImageFiles(targetId, files) {
+  const ctx = getAttachCtx(targetId);
+  if (!ctx || !files?.length) return;
+  let added = 0, failed = 0;
+  for (const file of files) {
+    if (!file.type || !file.type.startsWith('image/')) continue;
+    try {
+      const dataUrl = await compressImageFile(file);
+      const attId = makeAttachId();
+      ctx.list.push({ id: attId, type: 'image', name: file.name || '캡처 이미지', dataUrl });
+      insertAttachmentToken(targetId, attId);
+      added++;
+    } catch (err) {
+      console.error(err);
+      failed++;
+    }
+  }
+  if (added) {
+    ctx.touch();
+    ctx.refresh();
+    toast(`사진 ${added}장을 첨부했습니다.`, 'success');
+  }
+  if (failed) toast(`사진 ${failed}장을 첨부하지 못했습니다. 파일을 확인해주세요.`, 'error');
+}
+
+function onAttachImageSelected(e) {
+  const files = [...(e.target.files || [])];
+  if (attachImageTargetId && files.length) attachImageFiles(attachImageTargetId, files);
+  e.target.value = '';
+}
+
+function handleLatestPaste(e, targetId) {
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const imgFiles = [];
+  for (const item of (cd.items || [])) {
+    if (item.type && item.type.startsWith('image/')) {
+      const f = item.getAsFile();
+      if (f) imgFiles.push(f);
+    }
+  }
+  if (imgFiles.length) {
+    e.preventDefault();
+    attachImageFiles(targetId, imgFiles);
+    return;
+  }
+  if (e.target.closest && e.target.closest('.attach-table')) return;
+  const text = cd.getData('text/plain') || '';
+  if (text.includes('\t') && text.includes('\n')) {
+    const matrix = parseTsvMatrix(text);
+    if (matrix && matrix.length >= 2) {
+      e.preventDefault();
+      addTableAttachment(targetId, matrix, '붙여넣은 표');
+    }
+  }
+}
+
+function removeAttachment(targetId, attId) {
+  const ctx = getAttachCtx(targetId);
+  if (!ctx) return;
+  ctx.setList(ctx.list.filter(a => a.id !== attId));
+  const token = `[[ATT:${attId}]]`;
+  const cleaned = ctx.getText().split(/\r?\n/).filter(l => normalize(l) !== token).join('\n');
+  ctx.setText(cleaned);
+  ctx.touch();
+  ctx.refresh();
+  toast('첨부 항목을 삭제했습니다.');
+}
+
+function openLightbox(targetId, attId) {
+  const ctx = getAttachCtx(targetId);
+  const att = ctx?.list?.find(a => a.id === attId);
+  if (!att?.dataUrl) return;
+  document.getElementById('imgLightboxImg').src = att.dataUrl;
+  document.getElementById('imgLightboxBackdrop').classList.remove('hidden');
+}
+
+function closeLightbox() {
+  document.getElementById('imgLightboxBackdrop').classList.add('hidden');
+  document.getElementById('imgLightboxImg').src = '';
+}
+
+function hasCurrentMeetingUpdate(itemId) {
+  const mid = getMeetingId();
+  return meetingUpdates.some(u => u.Item_ID === itemId && u.Meeting_ID === mid && u.Phase === '회의 중');
+}
+
+function renderMeeting() {
+  updateMeetingIssueRate();
+  const sheet = document.getElementById('meetingSheetFilter')?.value || '';
+  const statusVal = document.getElementById('meetingStatusFilter')?.value || '';
+  const priorityVal = document.getElementById('meetingPriorityFilter')?.value || '';
+  const todayTag = meetingDateTag();
+  const curMid = getMeetingId();
+  let list = agendaItems();
+  if (sheet) list = list.filter(i => i.Source_Sheet === sheet);
+  if (statusVal) list = list.filter(i => i.Status === statusVal);
+  if (priorityVal) {
+    const priRank = { High: 3, Medium: 2, Low: 1 };
+    list = list.filter(i => (priRank[i.Priority_Level] || 0) >= (priRank[priorityVal] || 0));
+  }
+
+  if (!list.length) {
+    document.getElementById('meetingCards').innerHTML = `
+      <div class="panel">
+        <div class="empty-state">
+          <h3>표시할 회의 안건이 없습니다</h3>
+          <p>필터를 변경하거나, 회의 중 새 안건을 추가할 수 있습니다.</p>
+          <button class="btn-primary" onclick="openItemModal(null, '회의 중 Agenda 추가')">+ 회의 중 안건 추가</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('meetingCards').innerHTML = list.map((i, idx) => {
+    const isComp = needsCompletionReport(i);
+    const saved = hasCurrentMeetingUpdate(i.Item_ID);
+    const crumb = [i.Source_Sheet, i.Project, i.Sub_Project].filter(Boolean).join(' / ');
+    const curAction = (i.Next_Action && i.Next_Action_Meeting_ID === curMid) ? i.Next_Action : '';
+    const lines = String(i.Latest_Update || '').split(/\r?\n/).filter(l => normalize(l));
+    const hasTextOrAtt = lines.length > 0 || (Array.isArray(i.Attachments) && i.Attachments.length > 0);
+    const isEditing = editingLatestIds.has(i.Item_ID) || !hasTextOrAtt;
+    const doneCount = lines.filter(l => !ATT_TOKEN_RE.test(normalize(l)) && isLineDone(i, l)).length;
+    const attMap = new Map((Array.isArray(i.Attachments) ? i.Attachments : []).map(a => [a.id, a]));
+    const placedIds = new Set();
+    const latestBoxHtml = isEditing
+      ? `<textarea id="latest_${i.Item_ID}" class="field-textarea latest-textarea" placeholder="최근 진행 내용 (직접 수정 가능 · 커서 위치에 표/사진 삽입)" onchange="setItem('${i.Item_ID}','Latest_Update',this.value)">${esc(i.Latest_Update || '')}</textarea>`
+      : `<div class="line-list">${lines.map((line, lIdx) => {
+          const m = normalize(line).match(ATT_TOKEN_RE);
+          if (m && attMap.has(m[1])) {
+            placedIds.add(m[1]);
+            return `<div class="attach-inline-slot">${renderSingleAttachmentHtml(i.Item_ID, attMap.get(m[1]), true)}</div>`;
+          }
+          const done = isLineDone(i, line);
+          return `<label class="line-item ${done ? 'done' : ''}">
+            <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleLineDone('${i.Item_ID}',${lIdx})" />
+            <span class="line-text">${esc(line)}</span>
+            ${done ? '<span class="line-done-tag">완료 · 다음 회의 숨김</span>' : ''}
+          </label>`;
+        }).join('')}</div>`;
+    const remainingAttachmentsHtml = isEditing ? renderAttachmentsHtml(i) : renderAttachmentsHtml(i, placedIds);
+    return `
+      <article class="agenda-card ${isComp ? 'completed-report' : ''} ${saved ? 'has-saved' : ''}">
+        <div class="agenda-card-top">
+          <div class="agenda-title-block">
+            <div class="agenda-meta-row">
+              <span class="pill">#${idx + 1} · ${esc(i.Item_ID)}</span>
+              ${crumb ? `<span class="pill">${esc(crumb)}</span>` : ''}
+              ${pill(i.Priority_Level)}
+              ${completionPill(i.Completion_Report_Status)}
+              <span class="pill">${esc(i.Owner || '담당자 미지정')}</span>
+              ${i.Due_Week ? `<span class="pill">Due ${esc(i.Due_Week)}</span>` : ''}
+            </div>
+            <h3 class="agenda-title-text">${esc(i.Item_Title)}</h3>
+          </div>
+          <div class="agenda-controls">
+            <label class="weekly-check-pill ${i.Weekly_Report_Flag === 'Y' ? 'checked' : ''}" title="체크한 항목은 임원 주간업무 보고서에 포함됩니다">
+              <input type="checkbox" ${i.Weekly_Report_Flag === 'Y' ? 'checked' : ''} onchange="setItem('${i.Item_ID}','Weekly_Report_Flag',this.checked?'Y':'N')" />
+              주간업무 등록
+            </label>
+            ${i.Weekly_Report_Flag === 'Y' ? `
+              <select class="weekly-mode-select" title="항목별 주간업무 작성 방식 선택" onchange="setItem('${i.Item_ID}','Weekly_Mode',this.value)">
+                <option value="1" ${(i.Weekly_Mode || '1') === '1' ? 'selected' : ''}>1: Copilot 스킬 (AI 요약)</option>
+                <option value="2" ${i.Weekly_Mode === '2' ? 'selected' : ''}>2: 앱 직접편집 → PPTX</option>
+                <option value="3" ${i.Weekly_Mode === '3' ? 'selected' : ''}>3: Python 원본템플릿</option>
+              </select>` : ''}
+            <select class="inline-select" aria-label="상태" onchange="setItem('${i.Item_ID}','Status',this.value)">
+              ${STATUS.map(s => `<option ${i.Status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <button class="btn-ghost btn-sm" onclick="openItemModal('${i.Item_ID}')">상세 수정</button>
+            <button class="btn-ghost btn-sm" title="이번 회의에서 숨김" onclick="setItem('${i.Item_ID}','Meeting_Visibility','N');toast('회의 목록에서 숨겼습니다.')">숨김</button>
+          </div>
+        </div>
+
+        ${i.Question ? `<div class="context-strip"><div><b>확인 질문:</b> ${esc(i.Question)}</div></div>` : ''}
+
+        <div class="notes-grid">
+          <div onpaste="handleLatestPaste(event,'${i.Item_ID}')">
+            <div class="field-head-row">
+              <label class="field-label">최근 내용 (볼드 F/UP · 체크 시 볼드 해제)${i.Latest_Week ? ` · <span style="color:var(--primary)">${esc(i.Latest_Week)}</span>` : ''}</label>
+              <div style="display:flex;gap:4px;flex-wrap:wrap">
+                <button class="btn-ghost btn-sm" title="편집 가능한 표 추가 (엑셀 복사 후 Ctrl+V 가능)" onclick="addTableAttachment('${i.Item_ID}')">+ 표</button>
+                <button class="btn-ghost btn-sm" title="사진 첨부 (캡처 후 Ctrl+V 붙여넣기 가능)" onclick="triggerImageUpload('${i.Item_ID}')">+ 사진</button>
+                <button class="btn-ghost btn-sm" title="SharePoint 또는 웹 링크 추가" onclick="addLinkAttachment('${i.Item_ID}')">+ 링크</button>
+                ${doneCount > 0 ? `<button class="btn-ghost btn-sm" title="체크한 완료 줄을 지금 History로 이동" onclick="archiveDoneLinesNow('${i.Item_ID}')">완료 ${doneCount}줄 정리</button>` : ''}
+                ${hasTextOrAtt ? `<button class="btn-ghost btn-sm" onclick="toggleLatestEditMode('${i.Item_ID}')">${isEditing ? '완료 체크 보기' : '텍스트 편집'}</button>` : ''}
+              </div>
+            </div>
+            ${latestBoxHtml}
+            ${remainingAttachmentsHtml}
+          </div>
+          <div>
+            <div class="field-head-row">
+              <label class="field-label" for="next_${i.Item_ID}">Action Plan <span style="font-weight:500;color:var(--muted)">(저장 시 ${esc(todayTag)} 추가)</span></label>
+            </div>
+            <textarea id="next_${i.Item_ID}" class="field-textarea" style="min-height:112px" placeholder="Action Plan / 담당자 / 납기 입력&#10;예: ${esc(todayTag)}) ...">${esc(curAction)}</textarea>
+          </div>
+        </div>
+
+        ${i.Weekly_Report_Flag === 'Y' && i.Weekly_Mode === '2' ? `
+          <div class="exec-mini-box">
+            <div style="font-size:11.5px;font-weight:800;color:var(--primary);margin-bottom:6px">임원 주간업무 직접 입력 (Executive Summary · English)</div>
+            <div class="exec-grid">
+              <div class="exec-field-box"><label class="field-label">Background (문제배경)</label><textarea placeholder="Concise purpose / business context" onchange="setItem('${i.Item_ID}','Exec_Background',this.value)">${esc(i.Exec_Background || '')}</textarea></div>
+              <div class="exec-field-box"><label class="field-label">Issue / Status (문제점 · 현황)</label><textarea placeholder="Key blocker or quantified progress" onchange="setItem('${i.Item_ID}','Exec_Issue',this.value)">${esc(i.Exec_Issue || '')}</textarea></div>
+              <div class="exec-field-box"><label class="field-label">Action Plan (액션플랜)</label><textarea placeholder="Next steps & owner" onchange="setItem('${i.Item_ID}','Exec_Action',this.value)">${esc(i.Exec_Action || '')}</textarea></div>
+              <div class="exec-field-box"><label class="field-label">Schedule (스케쥴)</label><textarea placeholder="e.g. POC: W51 → Pilot: W53" onchange="setItem('${i.Item_ID}','Exec_Schedule',this.value)">${esc(i.Exec_Schedule || '')}</textarea></div>
+            </div>
+          </div>` : ''}
+
+        <div class="agenda-card-foot">
+          <div>
+            ${saved ? `<span class="saved-badge">✓ 이번 회의 기록 저장됨${curAction ? ` (${esc(i.Next_Action_Date_Tag || todayTag)})` : ''}</span>` : (isComp ? '<span style="font-size:12px;color:var(--amber);font-weight:700">최초 완료 항목 · 저장하면 이번 보고서에 포함 후 다음 회의부터 자동 숨김</span>' : `<span style="font-size:12px;color:var(--muted)">완료된 줄은 체크하면 다음 회의에서 자동 숨김(History 이동)됩니다.</span>`)}
+          </div>
+          <button class="btn-primary btn-sm" onclick="saveUpdate('${i.Item_ID}','회의 중')">${isComp ? '완료 보고 저장' : '저장'}</button>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+/* Unified Add / Edit Modal */
+const CUSTOM_OPT = '__CUSTOM__';
+
+function setupSmartSelect(selectId, customId, options, currentVal, emptyLabel) {
+  const sel = document.getElementById(selectId);
+  const inp = document.getElementById(customId);
+  if (!sel || !inp) return;
+  const uniq = [...new Set(options.map(normalize).filter(Boolean))];
+  const cur = normalize(currentVal);
+  const hasCur = !cur || uniq.includes(cur);
+  sel.innerHTML = `<option value="">${esc(emptyLabel)}</option>`
+    + uniq.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')
+    + `<option value="${CUSTOM_OPT}">+ 직접 입력...</option>`;
+  if (hasCur) {
+    sel.value = cur;
+    inp.value = '';
+    inp.classList.add('hidden');
+  } else {
+    sel.value = CUSTOM_OPT;
+    inp.value = cur;
+    inp.classList.remove('hidden');
+  }
+}
+
+function toggleSmartCustom(selectId, customId) {
+  const sel = document.getElementById(selectId);
+  const inp = document.getElementById(customId);
+  if (!sel || !inp) return;
+  const isCustom = sel.value === CUSTOM_OPT;
+  inp.classList.toggle('hidden', !isCustom);
+  if (isCustom) inp.focus();
+}
+
+function getSmartValue(selectId, customId) {
+  const sel = document.getElementById(selectId);
+  const inp = document.getElementById(customId);
+  if (!sel) return '';
+  return sel.value === CUSTOM_OPT ? normalize(inp?.value) : normalize(sel.value);
+}
+
+function upcomingWeekOptions() {
+  const iso = document.getElementById('meetingDate')?.value || localToday();
+  const base = new Date(iso + 'T00:00:00');
+  const out = [];
+  for (let w = 0; w < 16; w++) {
+    const d = new Date(base.getTime() + w * 7 * 86400000);
+    const dIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    out.push(isoWeek(dIso));
+  }
+  return out;
+}
+
+function onModalSheetChange(keepProject = null) {
+  toggleSmartCustom('mSheet', 'mSheetCustom');
+  const sheetVal = getSmartValue('mSheet', 'mSheetCustom');
+  const pool = sheetVal ? items.filter(x => x.Source_Sheet === sheetVal) : items;
+  const projects = pool.map(x => x.Project).filter(Boolean).sort();
+  const curProj = keepProject !== null ? keepProject : getSmartValue('mProject', 'mProjectCustom');
+  setupSmartSelect('mProject', 'mProjectCustom', projects, curProj, '선택 안 함');
+}
+
+function openItemModal(id = null, source = '주관자 Agenda') {
+  refreshFilters();
+  const isEdit = !!id;
+  const it = isEdit ? items.find(x => x.Item_ID === id) : null;
+  document.getElementById('modalTitle').textContent = isEdit ? `안건 수정 · ${it.Item_ID}` : (source === '회의 중 Agenda 추가' ? '회의 중 안건 추가' : '새 안건 추가');
+  document.getElementById('mItemId').value = isEdit ? it.Item_ID : '';
+  document.getElementById('mSource').value = source;
+
+  const sheets = [...new Set(items.map(x => normalize(x.Source_Sheet)).filter(Boolean))];
+  const defaultSheet = it?.Source_Sheet || document.getElementById('meetingSheetFilter')?.value || document.getElementById('sheetFilter')?.value || sheets[0] || '';
+  setupSmartSelect('mSheet', 'mSheetCustom', sheets, defaultSheet, '영역 선택');
+  onModalSheetChange(it?.Project || '');
+
+  const owners = [...new Set(items.map(x => normalize(x.Owner)).filter(Boolean))].sort();
+  setupSmartSelect('mOwner', 'mOwnerCustom', owners, it?.Owner || '', '담당자 미지정');
+
+  const duePool = [...upcomingWeekOptions(), ...items.map(x => normalize(x.Due_Week || x.Due_Date)).filter(Boolean)];
+  setupSmartSelect('mDue', 'mDueCustom', duePool, it?.Due_Week || it?.Due_Date || '', '납기 미지정');
+
+  document.getElementById('mTitle').value = it?.Item_Title || '';
+  document.getElementById('mSub').value = it?.Sub_Project || '';
+  document.getElementById('mPriority').value = it?.Priority_Level || 'Medium';
+  document.getElementById('mStatus').value = it?.Status || '진행 중';
+  document.getElementById('mVisibility').value = it?.Meeting_Visibility || 'Y';
+  document.getElementById('mReport').value = it?.Report_Flag || 'Y';
+  document.getElementById('mCompletion').value = it?.Completion_Report_Status || '';
+  document.getElementById('mUpdate').value = it?.Latest_Update || '';
+  document.getElementById('mQuestion').value = it?.Question || '';
+  document.getElementById('mHistory').value = it?.History || '';
+  document.getElementById('mHistoryWrap').classList.toggle('hidden', !isEdit && !it?.History);
+  document.getElementById('mDeleteBtn').classList.toggle('hidden', !isEdit);
+  document.getElementById('mAdvanced').open = !!(isEdit && (it?.Sub_Project || it?.Question || it?.History || it?.Status === '완료'));
+  modalAttachments = JSON.parse(JSON.stringify(it?.Attachments || []));
+  renderModalAttachments();
+  syncModalCompletionField();
+  document.getElementById('itemModalBackdrop').classList.remove('hidden');
+  setTimeout(() => document.getElementById('mTitle').focus(), 30);
+}
+
+function syncModalCompletionField() {
+  const isEdit = !!document.getElementById('mItemId').value;
+  const st = document.getElementById('mStatus').value;
+  const show = isEdit || st === '완료';
+  document.getElementById('mCompletionWrap').classList.toggle('hidden', !show);
+  if (st === '완료') document.getElementById('mAdvanced').open = true;
+}
+
+function closeItemModal() {
+  document.getElementById('itemModalBackdrop').classList.add('hidden');
+}
+
+function deleteItemFromModal() {
+  const id = document.getElementById('mItemId').value;
+  if (!id) return;
+  closeItemModal();
+  deleteItem(id);
+}
+
+function saveItemModal() {
+  const editId = document.getElementById('mItemId').value;
+  const source = document.getElementById('mSource').value || '주관자 Agenda';
+  const sourceSheet = getSmartValue('mSheet', 'mSheetCustom') || '기타';
+  const project = getSmartValue('mProject', 'mProjectCustom');
+  const sub = normalize(document.getElementById('mSub').value);
+  const title = normalize(document.getElementById('mTitle').value);
+  const owner = getSmartValue('mOwner', 'mOwnerCustom');
+  const due = getSmartValue('mDue', 'mDueCustom');
+  const pri = document.getElementById('mPriority').value;
+  const status = document.getElementById('mStatus').value;
+  const vis = document.getElementById('mVisibility').value;
+  const report = document.getElementById('mReport').value;
+  const comp = document.getElementById('mCompletion').value;
+  const update = normalize(document.getElementById('mUpdate').value);
+  const question = normalize(document.getElementById('mQuestion').value);
+  const history = normalize(document.getElementById('mHistory').value);
+
+  if (!project && !title) {
+    toast('Project 또는 안건명을 입력해주세요.', 'error');
+    return;
+  }
+
+  if (editId) {
+    const it = items.find(x => x.Item_ID === editId);
+    if (!it) return;
+    it.Source_Sheet = sourceSheet;
+    it.Project = project;
+    it.Sub_Project = sub;
+    it.Topic = title;
+    it.Item_Title = title || itemTitle(project, sub, '');
+    it.Owner = owner;
+    it.Due_Week = due;
+    it.Priority_Level = pri;
+    it.Priority_No = priorityLevelToNo(pri);
+    it.Status = status;
+    it.Meeting_Visibility = vis;
+    it.Report_Flag = report;
+    it.Completion_Report_Status = comp;
+    it.Latest_Update = update;
+    it.Question = question;
+    it.History = history;
+    it.Attachments = JSON.parse(JSON.stringify(modalAttachments || []));
+    markTouched(it);
+    recomputeVisibility(it);
+    toast('안건을 수정했습니다.', 'success');
+  } else {
+    const id = makeItemId();
+    const week = document.getElementById('meetingWeek').value;
+    const isDuring = source === '회의 중 Agenda 추가';
+    const it = {
+      Item_ID: id,
+      Source_Sheet: sourceSheet,
+      Original_Row: isDuring ? 'MEETING' : 'NEW',
+      No: '',
+      Project: project,
+      Sub_Project: sub,
+      Topic: title,
+      Item_Title: title || itemTitle(project, sub, ''),
+      Action_Summary: short(update, 500),
+      Priority_No: priorityLevelToNo(pri),
+      Priority_Level: pri,
+      Issue_Week: isDuring ? week : '',
+      Due_Week: due,
+      Due_Date: '',
+      Status: status,
+      Owner: owner,
+      Notes: isDuring ? '회의 중 추가' : '',
+      Report_Memo: '',
+      History: history,
+      Reference_Path: '',
+      Latest_Week: week,
+      Latest_Update: update,
+      Latest_Update_Bold: true,
+      Followup_Required: true,
+      Completion_Report_Status: comp,
+      Meeting_Visibility: vis,
+      Completion_First_At: '',
+      Completion_Reported_Meeting_ID: '',
+      Completion_Reported_At: '',
+      Next_Action: '',
+      Decision: '',
+      Question: question,
+      Created_From: source,
+      Attachments: JSON.parse(JSON.stringify(modalAttachments || [])),
+      Touched_Meeting_ID: isDuring ? getMeetingId() : '',
+      Weekly_Report_Flag: 'N',
+      Last_Modified: nowText(),
+      Report_Flag: report,
+      Sort_Order: items.length + 1
+    };
+    recomputeVisibility(it);
+    items.push(it);
+    if (isDuring) {
+      meetingUpdates.push({
+        Meeting_ID: getMeetingId(),
+        Meeting_Date: document.getElementById('meetingDisplay').value,
+        Meeting_Week: week,
+        Item_ID: id,
+        Phase: '회의 중 신규 Agenda',
+        Progress_Report: update || '회의 중 신규 Agenda 추가',
+        Decision: '',
+        Next_Action: '',
+        Owner: owner,
+        Due_Date: due,
+        Status_After: it.Status,
+        Report_Flag: it.Report_Flag,
+        Completion_Report_Status: it.Completion_Report_Status,
+        Created_At: nowText()
+      });
+    }
+    if (update || question) {
+      updateLogs.push({
+        Log_ID: makeLogId(),
+        Item_ID: id,
+        Original_Row: isDuring ? 'MEETING' : 'NEW',
+        Project: project,
+        Sub_Project: sub,
+        Topic: title,
+        Week_Tag: week,
+        Update_Text: [update, question ? `논의질문: ${question}` : ''].filter(Boolean).join('\n'),
+        Update_Text_Bold: true,
+        Log_Status_By_Font: 'F/UP',
+        Source: source,
+        Owner: it.Owner,
+        Status_At_Source: it.Status
+      });
+    }
+    toast('새 안건을 추가했습니다.', 'success');
+  }
+
+  closeItemModal();
+  saveState();
+  renderAll();
+}
+
+/* Save Pre-meeting / During-meeting Update */
+function saveUpdate(id, phase) {
+  const it = items.find(x => x.Item_ID === id);
+  if (!it) return;
+  const dateTag = meetingDateTag();
+  const curMid = getMeetingId();
+
+  if (phase === '회의 전') {
+    const progress = normalize(document.getElementById('pre_' + id)?.value);
+    if (!progress) {
+      toast('입력된 내용이 없습니다.', 'error');
+      return;
+    }
+    meetingUpdates.push({
+      Meeting_ID: curMid,
+      Meeting_Date: document.getElementById('meetingDisplay').value,
+      Meeting_Week: document.getElementById('meetingWeek').value,
+      Item_ID: id,
+      Phase: phase,
+      Progress_Report: progress,
+      Decision: '',
+      Next_Action: '',
+      Owner: it.Owner,
+      Due_Date: it.Due_Week || it.Due_Date,
+      Status_After: it.Status,
+      Report_Flag: it.Report_Flag || 'N',
+      Completion_Report_Status: it.Completion_Report_Status || '',
+      Created_At: nowText()
+    });
+    it.Latest_Update = appendActionToLatest(it.Latest_Update, dateTag, progress);
+    it.Latest_Week = dateTag;
+    it.Last_Modified = nowText();
+    recomputeVisibility(it);
+    openQuickUpdateId = null;
+    saveState();
+    renderAll();
+    toast('사전 업데이트를 저장했습니다.', 'success');
+    return;
+  }
+
+  // 회의 중: 최근 내용 직접 수정 + Action Plan (최근 내용 마지막에 회의날짜 태그로 추가)
+  const latestEl = document.getElementById('latest_' + id);
+  const nextEl = document.getElementById('next_' + id);
+  const editedLatest = latestEl ? normalize(latestEl.value) : normalize(it.Latest_Update);
+  const next = normalize(nextEl?.value);
+  const latestChanged = editedLatest !== normalize(it.Latest_Update);
+  const completionOnly = needsCompletionReport(it);
+
+  if (!latestChanged && !next && !completionOnly) {
+    toast('변경된 내용이나 Action Plan이 없습니다.', 'error');
+    return;
+  }
+
+  it.Latest_Update = editedLatest;
+  if (next) {
+    it.Latest_Update = appendActionToLatest(it.Latest_Update, dateTag, next);
+    it.Latest_Week = dateTag;
+    it.Next_Action = next;
+    it.Next_Action_Date_Tag = dateTag;
+    it.Next_Action_Meeting_ID = curMid;
+    it.Next_Action_Merged = true;
+  } else if (latestChanged) {
+    it.Latest_Week = dateTag;
+  }
+
+  const progressSummary = next ? `${dateTag}) ${next}` : (completionOnly ? '완료 최초 보고' : short(it.Latest_Update, 200));
+  meetingUpdates.push({
+    Meeting_ID: curMid,
+    Meeting_Date: document.getElementById('meetingDisplay').value,
+    Meeting_Week: document.getElementById('meetingWeek').value,
+    Item_ID: id,
+    Phase: '회의 중',
+    Progress_Report: progressSummary,
+    Decision: '',
+    Next_Action: next,
+    Owner: it.Owner,
+    Due_Date: it.Due_Week || it.Due_Date,
+    Status_After: it.Status,
+    Report_Flag: it.Report_Flag || 'N',
+    Completion_Report_Status: it.Completion_Report_Status || '',
+    Created_At: nowText()
+  });
+
+  if (completionOnly) {
+    it.Completion_Report_Status = '완료보고완료';
+    it.Completion_Reported_Meeting_ID = curMid;
+    it.Completion_Reported_At = nowText();
+    it.Report_Flag = 'N';
+  }
+  markTouched(it);
+  recomputeVisibility(it);
+
+  saveState();
+  renderAll();
+  toast(next ? `Action Plan을 최근 내용(${dateTag})에 추가하고 저장했습니다.` : '최근 내용을 저장했습니다.', 'success');
+}
+
+/* STEP 3: 보고서 / Outlook / Excel / 주간업무 PPTX */
+function sortIssuePriority(a, b) {
+  const ia = a.Status === '이슈' ? 0 : 1;
+  const ib = b.Status === '이슈' ? 0 : 1;
+  if (ia !== ib) return ia - ib;
+  const priW = { High: 1, Medium: 2, Low: 3 };
+  const pa = priW[a.Priority_Level] || 9;
+  const pb = priW[b.Priority_Level] || 9;
+  if (pa !== pb) return pa - pb;
+  return Number(a.Sort_Order || 9999) - Number(b.Sort_Order || 9999);
+}
+
+function reportItems() {
+  const curMid = getMeetingId();
+  const updatedIds = new Set(
+    meetingUpdates
+      .filter(u => u.Meeting_ID === curMid || u.Phase === '회의 중' || u.Phase === '회의 중 신규 Agenda' || u.Completion_Report_Status === '최초완료-보고필요')
+      .map(u => u.Item_ID)
+  );
+  const touched = items.filter(i =>
+    i.Touched_Meeting_ID === curMid ||
+    updatedIds.has(i.Item_ID) ||
+    i.Weekly_Report_Flag === 'Y' ||
+    needsCompletionReport(i)
+  );
+  const pool = touched.length
+    ? touched
+    : items.filter(i => i.Report_Flag === 'Y' || i.Priority_Level === 'High' || i.Status === '이슈');
+  return [...pool].sort(sortIssuePriority);
+}
+
+function weekMonFriLabel(baseIso, weekOffset = 0) {
+  const d = new Date((baseIso || localToday()) + 'T00:00:00');
+  const dow = d.getDay() || 7; // Mon=1..Sun=7
+  const mon = new Date(d.getTime() + ((1 - dow) + weekOffset * 7) * 86400000);
+  const fri = new Date(mon.getTime() + 4 * 86400000);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monIso = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+  const wk = isoWeek(monIso);
+  const m1 = months[mon.getMonth()], m2 = months[fri.getMonth()];
+  const range = m1 === m2 ? `${m1} ${mon.getDate()} ~ ${fri.getDate()}` : `${m1} ${mon.getDate()} ~ ${m2} ${fri.getDate()}`;
+  return { week: wk, range, yy: String(mon.getFullYear()).slice(-2), wkNum: wk.slice(1) };
+}
+
+function buildWeeklyPayload() {
+  const baseIso = document.getElementById('meetingDate').value || localToday();
+  const curW = weekMonFriLabel(baseIso, 0);
+  const nextW = weekMonFriLabel(baseIso, 1);
+  const selected = items.filter(i => i.Weekly_Report_Flag === 'Y').sort(sortIssuePriority);
+  return {
+    meta: {
+      meetingTitle: normalize(document.getElementById('meetingTitle')?.value) || 'Digital 정기회의',
+      meetingDate: baseIso,
+      chair: normalize(document.getElementById('meetingChair')?.value) || 'Digital Team',
+      curWeek: curW.week,
+      curRange: curW.range,
+      nextWeek: nextW.week,
+      nextRange: nextW.range,
+      yy: curW.yy,
+      wkNum: curW.wkNum,
+      languageStyle: 'Concise English Executive Summary (VP/CEO)'
+    },
+    items: selected.map(i => ({
+      Item_ID: i.Item_ID,
+      Source_Sheet: i.Source_Sheet || '',
+      Project: i.Project || '',
+      Sub_Project: i.Sub_Project || '',
+      Item_Title: i.Item_Title || '',
+      Owner: i.Owner || '',
+      Priority_Level: i.Priority_Level || 'Medium',
+      Status: i.Status || '',
+      Due_Week: i.Due_Week || i.Due_Date || '',
+      Sort_Order: i.Sort_Order || 9999,
+      Weekly_Mode: i.Weekly_Mode || '1',
+      Exec_Background: i.Exec_Background || '',
+      Exec_Issue: i.Exec_Issue || '',
+      Exec_Action: i.Exec_Action || '',
+      Exec_Schedule: i.Exec_Schedule || '',
+      Latest_Update: stripAttachTokens(i.Latest_Update || ''),
+      Next_Action: i.Next_Action || '',
+      History: i.History || '',
+      Attachments: Array.isArray(i.Attachments) ? i.Attachments : []
+    }))
+  };
+}
+
+function downloadJsonFile(obj, filename) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+async function exportCopilotSkillBundle() {
+  const payload = buildWeeklyPayload();
+  if (!payload.items.length) {
+    toast('주간업무 등록이 체크된 항목이 없습니다. 회의 진행 탭에서 항목을 체크해주세요.', 'error');
+    return;
+  }
+  const fname = `weekly_report_input_W${payload.meta.yy}${payload.meta.wkNum}.json`;
+  downloadJsonFile(payload, fname);
+  const promptText = `c:\\Users\\k191477\\Downloads\\weekly_report_skill.md 규칙대로 c:\\Users\\k191477\\Downloads\\${fname} 파일을 읽고, Mode 1 항목은 영문 간결체(Executive Summary: Background / Issue / Action Plan / Schedule)로 다듬어서 W${payload.meta.yy}${payload.meta.wkNum}_Digital Weekly report.pptx 생성해줘. 현재와 미래를 좌우로 나누지 말고 같은 주제의 현황과 계획을 함께 묶어 왼쪽 열부터 오른쪽 열로 이어서 배치해줘. 각 슬라이드 오른쪽 아래에는 본문과 겹치지 않게 편집 가능한 표와 직선·원형 일정 템플릿을 남겨줘.`;
+  try {
+    await navigator.clipboard.writeText(promptText);
+    toast(`${fname} 저장 + Copilot 실행 프롬프트를 복사했습니다!`, 'success');
+  } catch (e) {
+    toast(`${fname} 저장 완료! Copilot에 스킬 파일과 함께 전달하세요.`, 'success');
+  }
+}
+
+async function exportPythonTemplateJson() {
+  const payload = buildWeeklyPayload();
+  if (!payload.items.length) {
+    toast('주간업무 등록이 체크된 항목이 없습니다.', 'error');
+    return;
+  }
+  const fname = `weekly_report_input_W${payload.meta.yy}${payload.meta.wkNum}.json`;
+  downloadJsonFile(payload, fname);
+  const cmd = `python "c:\\Users\\k191477\\Downloads\\generate_weekly_pptx.py" "c:\\Users\\k191477\\Downloads\\${fname}"`;
+  try {
+    await navigator.clipboard.writeText(cmd);
+    toast(`${fname} 저장 + Python 실행 명령어를 클립보드에 복사했습니다!`, 'success');
+  } catch (e) {
+    toast(`${fname} 저장 완료! generate_weekly_pptx.py로 실행하세요.`, 'success');
+  }
+}
+
+function renderExecWeeklyBuilder() {
+  const wrap = document.getElementById('execWeeklyBuilder');
+  if (!wrap) return;
+  const selected = items.filter(i => i.Weekly_Report_Flag === 'Y').sort(sortIssuePriority);
+  const cnt1 = selected.filter(i => (i.Weekly_Mode || '1') === '1').length;
+  const cnt2 = selected.filter(i => i.Weekly_Mode === '2').length;
+  const cnt3 = selected.filter(i => i.Weekly_Mode === '3').length;
+
+  wrap.innerHTML = `
+    <div class="exec-panel-head">
+      <div>
+        <h3>임원 주간업무 보고서 빌더 (Executive Summary · ${selected.length}건)</h3>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">
+          항목별 작성 방식: <b>1: Copilot 스킬(AI 영문요약) ${cnt1}건</b> · <b>2: 앱 직접편집 ${cnt2}건</b> · <b>3: Python 템플릿 ${cnt3}건</b>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-dark btn-sm" onclick="exportCopilotSkillBundle()">1. Copilot 스킬 내보내기 (JSON+프롬프트)</button>
+        <button class="btn-primary btn-sm" onclick="exportWeeklyReportPptx()">2. 앱 즉시 PPTX 생성</button>
+        <button class="btn-ghost btn-sm" onclick="exportPythonTemplateJson()">3. Python 템플릿 JSON 저장</button>
+      </div>
+    </div>
+    ${selected.length ? selected.map(i => {
+      const attCnt = Array.isArray(i.Attachments) ? i.Attachments.length : 0;
+      return `
+        <div class="exec-item-card">
+          <div class="exec-item-head">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              ${pill(i.Status)}
+              ${pill(i.Priority_Level)}
+              <b>[${esc(i.Project || i.Source_Sheet || 'Digital')}] ${esc(i.Item_Title)}</b>
+              ${attCnt ? `<span class="pill">첨부 ${attCnt}</span>` : ''}
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select class="weekly-mode-select" onchange="setItem('${i.Item_ID}','Weekly_Mode',this.value);renderExecWeeklyBuilder()">
+                <option value="1" ${(i.Weekly_Mode || '1') === '1' ? 'selected' : ''}>1: Copilot 스킬 (AI 요약)</option>
+                <option value="2" ${i.Weekly_Mode === '2' ? 'selected' : ''}>2: 앱 직접편집 → PPTX</option>
+                <option value="3" ${i.Weekly_Mode === '3' ? 'selected' : ''}>3: Python 원본템플릿</option>
+              </select>
+              <button class="btn-ghost btn-sm" onclick="setItem('${i.Item_ID}','Weekly_Report_Flag','N');generateReport()">제외</button>
+            </div>
+          </div>
+          <div class="exec-grid">
+            <div class="exec-field-box"><label class="field-label">Background (문제배경)</label><textarea placeholder="${(i.Weekly_Mode || '1') === '1' ? '비워두면 Copilot이 History 기반으로 영문 요약' : 'Concise purpose / context'}" onchange="setItem('${i.Item_ID}','Exec_Background',this.value)">${esc(i.Exec_Background || '')}</textarea></div>
+            <div class="exec-field-box"><label class="field-label">Issue / Status (문제점 · 현황)</label><textarea placeholder="${(i.Weekly_Mode || '1') === '1' ? '비워두면 최근 내용 기반으로 영문 요약' : 'Key issue or current status'}" onchange="setItem('${i.Item_ID}','Exec_Issue',this.value)">${esc(i.Exec_Issue || '')}</textarea></div>
+            <div class="exec-field-box"><label class="field-label">Action Plan (액션플랜)</label><textarea placeholder="${(i.Weekly_Mode || '1') === '1' ? '비워두면 Action Plan 기반으로 영문 요약' : 'Concrete next steps'}" onchange="setItem('${i.Item_ID}','Exec_Action',this.value)">${esc(i.Exec_Action || '')}</textarea></div>
+            <div class="exec-field-box"><label class="field-label">Schedule (스케쥴)</label><textarea placeholder="e.g. POC: W51 → Pilot: W53 (Due: ${esc(i.Due_Week || '-')})" onchange="setItem('${i.Item_ID}','Exec_Schedule',this.value)">${esc(i.Exec_Schedule || '')}</textarea></div>
+          </div>
+        </div>`;
+    }).join('') : '<div style="font-size:12.5px;color:var(--muted);padding:6px 2px">회의 진행 탭에서 <b>☑ 주간업무 등록</b>을 체크한 항목이 여기에 표시됩니다.</div>'}
+  `;
+}
+
+async function exportWeeklyReportPptx() {
+  if (typeof PptxGenJS === 'undefined') {
+    toast('PPTX 생성 라이브러리(PptxGenJS)를 불러오지 못했습니다. 인터넷 연결을 확인하세요.', 'error');
+    return;
+  }
+  const selected = items.filter(i => i.Weekly_Report_Flag === 'Y').sort(sortIssuePriority);
+  if (!selected.length) {
+    toast('주간업무 등록이 체크된 항목이 없습니다. 회의 진행 탭에서 항목을 체크해주세요.', 'error');
+    return;
+  }
+
+  const baseIso = document.getElementById('meetingDate').value || localToday();
+  const curW = weekMonFriLabel(baseIso, 0);
+  const nextW = weekMonFriLabel(baseIso, 1);
+
+  const pptx = new PptxGenJS();
+  pptx.defineLayout({ name: 'DIGITAL_PORTRAIT', width: 7.5, height: 10.0 });
+  pptx.layout = 'DIGITAL_PORTRAIT';
+  pptx.author = normalize(document.getElementById('meetingChair')?.value) || 'Digital Team';
+  pptx.title = `W${curW.yy}${curW.wkNum}_Digital Weekly report`;
+
+  const addTemplateSlide = (pageIdx, totalPages) => {
+    const slide = pptx.addSlide();
+    const titleSuffix = totalPages > 1 ? ` (${pageIdx}/${totalPages})` : '';
+    slide.addText(`[ DIGITAL ]${titleSuffix}`, {
+      x: 1.4, y: 0.04, w: 4.7, h: 0.36,
+      align: 'center', valign: 'middle',
+      fontFace: 'Arial', fontSize: 16, bold: true, color: '0000FF'
+    });
+    slide.addTable([
+      [
+        {
+          text: [
+            { text: 'Weekly Performance\n', options: { bold: true, fontSize: 11, color: 'FFFFFF' } },
+            { text: `(${curW.week} ${curW.range})`, options: { bold: false, fontSize: 9.5, color: 'E2E8F0' } }
+          ],
+          options: { fill: { color: '1F4E79' }, align: 'center', valign: 'middle', border: { pt: 1, color: '1F4E79' } }
+        },
+        {
+          text: [
+            { text: 'Weekly Planning\n', options: { bold: true, fontSize: 11, color: 'FFFFFF' } },
+            { text: `(${nextW.week} ${nextW.range})`, options: { bold: false, fontSize: 9.5, color: 'E2E8F0' } }
+          ],
+          options: { fill: { color: '1F4E79' }, align: 'center', valign: 'middle', border: { pt: 1, color: '1F4E79' } }
+        }
+      ],
+      [
+        { text: '', options: { fill: { color: 'FFFFFF' }, border: { pt: 0.75, color: 'BFBFBF' } } },
+        { text: '', options: { fill: { color: 'FFFFFF' }, border: { pt: 0.75, color: 'BFBFBF' } } }
+      ]
+    ], {
+      x: 0.12, y: 0.42, w: 7.26, colW: [3.63, 3.63], rowH: [0.50, 8.95]
+    });
+    return slide;
+  };
+
+  const START_Y = 1.00;
+  const limits = [9.72, 7.72];
+  const pages = [[[], []]];
+  let col = 0, y = START_Y;
+  const nextColumn = () => {
+    if (col === 0) col = 1;
+    else { pages.push([[], []]); col = 0; }
+    y = START_Y;
+  };
+  const addUnit = unit => {
+    pages[pages.length - 1][col].push({ ...unit, y });
+    y += unit.h;
+  };
+  const lines = value => String(value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const wrap = text => {
+    const result = [];
+    let part = '', width = 0;
+    for (const char of text) {
+      const charWidth = char.codePointAt(0) > 255 ? 2 : 1;
+      if (width + charWidth > 40 && part) { result.push(part); part = ''; width = 0; }
+      part += char;
+      width += charWidth;
+    }
+    if (part) result.push(part);
+    return result;
+  };
+
+  selected.forEach((it, index) => {
+    const title = `${index + 1}. [${normalize(it.Project || it.Source_Sheet || 'Digital')}] ${it.Item_Title || ''}${it.Status === '이슈' ? ' [ISSUE]' : ''}`;
+    const units = [];
+    const textUnits = (text, kind) => wrap(text).forEach(part => units.push({ type: 'text', text: part, kind, h: kind === 'title' ? 0.24 : 0.21 }));
+    textUnits(title, 'title');
+    const addSection = (label, values) => {
+      if (!values.length) return;
+      textUnits(` - ${label}`, 'section');
+      values.forEach(value => textUnits(`    . ${value.replace(/^[-•.]\s*/, '')}`, 'body'));
+    };
+    const bg = lines(it.Exec_Background);
+    const issue = lines(it.Exec_Issue);
+    const updates = lines(stripAttachTokens(it.Latest_Update));
+    const action = lines(it.Exec_Action);
+    const schedule = lines(it.Exec_Schedule);
+    addSection('Background', bg);
+    addSection(issue.length ? 'Issue / Status' : 'Status / Key Updates', issue.length ? issue : updates.length ? updates : ['In progress']);
+    addSection('Action Plan', action.length ? action : lines(it.Next_Action).length ? lines(it.Next_Action) : ['Follow-up scheduled']);
+    const meta = [it.Due_Week ? `Target: ${it.Due_Week}` : '', it.Owner ? `Owner: ${it.Owner}` : ''].filter(Boolean).join(' / ');
+    addSection('Schedule', schedule.length ? schedule : meta ? [meta] : []);
+    (Array.isArray(it.Attachments) ? it.Attachments : []).forEach(a => {
+      if (a.type === 'image' && a.dataUrl) units.push({ type: 'image', data: a.dataUrl, h: 1.35 });
+      if (a.type === 'table' && Array.isArray(a.rows) && a.rows.length) {
+        const columns = Math.max(...a.rows.map(row => row.length));
+        if (columns) a.rows.forEach((row, rowIndex) => units.push({ type: 'table', row, columns, header: rowIndex === 0, h: 0.27 }));
+      }
+    });
+    units.push({ type: 'space', h: 0.12 });
+    const height = units.reduce((sum, unit) => sum + unit.h, 0);
+    if (y > START_Y && y + height > limits[col]) nextColumn();
+    units.forEach(unit => {
+      if (y + unit.h > limits[col]) {
+        nextColumn();
+        const continuation = wrap(`${index + 1}. [${normalize(it.Project || it.Source_Sheet || 'Digital')}] (cont.)`);
+        continuation.forEach(text => addUnit({ type: 'text', text, kind: 'title', h: 0.24 }));
+      }
+      addUnit(unit);
+    });
+  });
+
+  pages.forEach((columns, pIdx) => {
+    const slide = addTemplateSlide(pIdx + 1, pages.length);
+    columns.forEach((units, colIdx) => units.forEach(unit => {
+      const x = colIdx === 0 ? 0.18 : 3.81;
+      if (unit.type === 'text') {
+        const text = unit.kind === 'title' && unit.text.includes('[ISSUE]')
+          ? [{ text: unit.text.replace('[ISSUE]', '') }, { text: '[ISSUE]', options: { color: 'DC2626' } }]
+          : unit.text;
+        slide.addText(text, {
+          x, y: unit.y, w: 3.50, h: unit.h, margin: 0,
+          fontFace: 'Arial', fontSize: unit.kind === 'title' ? 10 : 8.5,
+          bold: unit.kind !== 'body', color: unit.kind === 'title' ? '0000FF' : '1E293B',
+          breakLine: false, fit: 'shrink'
+        });
+      } else if (unit.type === 'image') {
+        slide.addImage({ data: unit.data, x: x + 0.04, y: unit.y + 0.04, w: 3.20, h: 1.25, sizing: { type: 'contain', w: 3.20, h: 1.25 } });
+      } else if (unit.type === 'table') {
+        const cells = Array.from({ length: unit.columns }, (_, i) => ({
+          text: String(unit.row[i] ?? ''),
+          options: { bold: unit.header, fill: { color: unit.header ? 'E2E8F0' : 'FFFFFF' }, border: { pt: 0.5, color: 'CBD5E1' } }
+        }));
+        slide.addTable([cells], { x: x + 0.04, y: unit.y, w: 3.40, rowH: 0.27, fontFace: 'Arial', fontSize: 7.5, margin: 1, fit: 'shrink' });
+      }
+    }));
+
+    slide.addText('Table template', { x: 3.88, y: 7.82, w: 3.35, h: 0.18, fontFace: 'Arial', fontSize: 8, bold: true, color: '1F4E79', margin: 0 });
+    slide.addTable([
+      ['Item', 'Current', 'Target'].map(text => ({ text, options: { bold: true, color: 'FFFFFF', fill: { color: '1F4E79' } } })),
+      ['Edit', 'Edit', 'Edit'],
+      ['Edit', 'Edit', 'Edit']
+    ], { x: 3.88, y: 8.04, w: 3.35, rowH: 0.23, fontFace: 'Arial', fontSize: 7.5, margin: 1, border: { pt: 0.5, color: 'CBD5E1' }, align: 'center' });
+    slide.addText('Schedule template', { x: 3.88, y: 8.91, w: 3.35, h: 0.18, fontFace: 'Arial', fontSize: 8, bold: true, color: '1F4E79', margin: 0 });
+    slide.addShape('line', { x: 4.12, y: 9.36, w: 2.85, h: 0, line: { color: '94A3B8', width: 1.5 } });
+    [4.20, 5.12, 6.04, 6.96].forEach(cx => {
+      slide.addShape('ellipse', { x: cx - 0.055, y: 9.305, w: 0.11, h: 0.11, fill: { color: '1F4E79' }, line: { color: '1F4E79' } });
+      slide.addText('W00', { x: cx - 0.34, y: 9.10, w: 0.68, h: 0.18, fontFace: 'Arial', fontSize: 7, bold: true, color: '1F4E79', align: 'center', margin: 0 });
+      slide.addText('Milestone', { x: cx - 0.40, y: 9.45, w: 0.80, h: 0.18, fontFace: 'Arial', fontSize: 7, color: '1E293B', align: 'center', margin: 0 });
+    });
+  });
+
+  const fileName = `W${curW.yy}${curW.wkNum}_Digital Weekly report.pptx`;
+  await pptx.writeFile({ fileName });
+  toast(`${fileName} (${selected.length}건) 생성을 완료했습니다.`, 'success');
+}
+
+function getMeetingId() {
+  const iso = document.getElementById('meetingDate').value || localToday();
+  return iso.replaceAll('-', '') + '-' + document.getElementById('meetingWeek').value;
+}
+
+function renderReportAttachmentsHtml(it) {
+  const list = Array.isArray(it.Attachments) ? it.Attachments : [];
+  if (!list.length) return '';
+  let out = '';
+  const imgs = list.filter(a => a.type === 'image' && a.dataUrl);
+  const tables = list.filter(a => a.type === 'table' && Array.isArray(a.rows));
+  if (imgs.length) {
+    out += `<div class="report-attach-imgs">${imgs.map(a => `<img src="${a.dataUrl}" alt="${esc(a.name || '첨부')}" onclick="openLightbox('${it.Item_ID}','${a.id}')" />`).join('')}</div>`;
+  }
+  tables.forEach(a => {
+    out += `<table class="report-attach-table"><tbody>${a.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  });
+  list.filter(a => a.type === 'link').forEach(a => {
+    const url = safeWebUrl(a.url);
+    if (url) out += `<div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(a.name || url)}</a></div>`;
+  });
+  return out;
+}
+
+function generateReport() {
+  syncDateFields();
+  renderExecWeeklyBuilder();
+  const m = kpi();
+  const rpt = reportItems();
+  const dateText = document.getElementById('meetingDisplay').value;
+  const title = normalize(document.getElementById('meetingTitle').value) || 'Digital 정기회의';
+  const chair = normalize(document.getElementById('meetingChair').value) || '-';
+
+  const decisions = meetingUpdates.filter(u => normalize(u.Decision)).map(u => `<li><b>${esc(u.Item_ID)}</b> ${esc(u.Decision)}</li>`).join('') || '<li style="color:#64748b">입력된 결정사항 없음</li>';
+  const nexts = meetingUpdates.filter(u => normalize(u.Next_Action)).map(u => `<li><b>${esc(u.Item_ID)}</b> ${esc(u.Next_Action)}</li>`).join('') || '<li style="color:#64748b">입력된 Next Action 없음</li>';
+  const dones = meetingUpdates.filter(u => u.Completion_Report_Status === '최초완료-보고필요' || u.Status_After === '완료').map(u => `<li><b>${esc(u.Item_ID)}</b> ${esc(u.Progress_Report || '완료 보고')}</li>`).join('') || '<li style="color:#64748b">이번 회의 신규 완료 보고 없음</li>';
+
+  document.getElementById('report').innerHTML = `
+    <h2>${esc(title)} 1장 보고서</h2>
+    <div class="report-meta">회의일: ${esc(dateText)} · 주관자: ${esc(chair)} · 생성: ${esc(nowText())}</div>
+    <div class="report-kpis">
+      <div class="report-kpi"><div class="k">총 Item</div><div class="v">${m.total}</div></div>
+      <div class="report-kpi"><div class="k">회의 안건</div><div class="v">${m.agenda}</div></div>
+      <div class="report-kpi"><div class="k">완료</div><div class="v">${m.done}</div></div>
+      <div class="report-kpi"><div class="k">이슈</div><div class="v">${m.issue}</div></div>
+      <div class="report-kpi"><div class="k">보고 후보</div><div class="v">${m.report}</div></div>
+    </div>
+    <h3>주요 보고 사항 (이슈 · 중요도 순 · ${rpt.length}건)</h3>
+    <table>
+      <thead>
+        <tr><th>Project</th><th>안건</th><th>담당</th><th>중요도</th><th>상태</th><th>주간업무</th><th>Update</th><th>Action Plan</th></tr>
+      </thead>
+      <tbody>
+        ${rpt.map(i => `
+          <tr>
+            <td><b>${esc(i.Project)}</b>${i.Sub_Project ? `<br><span style="color:#64748b">${esc(i.Sub_Project)}</span>` : ''}</td>
+            <td>${esc(i.Item_Title)}</td>
+            <td>${esc(i.Owner)}</td>
+            <td>${pill(i.Priority_Level)}</td>
+            <td>${pill(i.Status)}${i.Completion_Report_Status ? `<br>${completionPill(i.Completion_Report_Status)}` : ''}</td>
+            <td style="text-align:center">${i.Weekly_Report_Flag === 'Y' ? '<span class="pill on">등록</span>' : '-'}</td>
+            <td>${esc(short(stripAttachTokens(i.Latest_Update), 160))}${renderReportAttachmentsHtml(i)}</td>
+            <td>${esc(short(i.Next_Action, 120))}</td>
+          </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:18px">보고 대상 없음</td></tr>'}
+      </tbody>
+    </table>
+    <div class="report-cols">
+      <div class="report-box"><h3>이번 회의 완료 보고</h3><ul>${dones}</ul></div>
+      <div class="report-box"><h3>결정사항</h3><ul>${decisions}</ul></div>
+      <div class="report-box"><h3>Next Action</h3><ul>${nexts}</ul></div>
+    </div>`;
+  saveState();
+}
+
+function getReportPlainText() {
+  generateReport();
+  const title = normalize(document.getElementById('meetingTitle').value) || 'Digital 정기회의';
+  const lines = [
+    `${title} 1장 보고서`,
+    `회의일: ${document.getElementById('meetingDisplay').value}`,
+    `주관자: ${normalize(document.getElementById('meetingChair').value) || '-'}`,
+    '',
+    '[주요 보고 사항]'
+  ];
+  reportItems().forEach(i => {
+    lines.push(`- ${i.Project} / ${i.Item_Title} | ${i.Owner || '-'} | ${i.Status || '-'} | ${short(stripAttachTokens(i.Latest_Update), 180)}`);
+    (i.Attachments || []).filter(a => a.type === 'link' && safeWebUrl(a.url)).forEach(a => lines.push(`  · 링크: ${safeWebUrl(a.url)}`));
+    if (i.Decision) lines.push(`  · 결정: ${i.Decision}`);
+    if (i.Next_Action) lines.push(`  · Next: ${i.Next_Action}`);
+  });
+  lines.push('', '[결정사항]');
+  meetingUpdates.filter(u => normalize(u.Decision)).forEach(u => lines.push(`- ${u.Item_ID}: ${u.Decision}`));
+  lines.push('', '[Next Action]');
+  meetingUpdates.filter(u => normalize(u.Next_Action)).forEach(u => lines.push(`- ${u.Item_ID}: ${u.Next_Action}`));
+  return lines.join('\n');
+}
+
+async function copyReportForOutlook() {
+  generateReport();
+  const html = '<html><body>' + document.getElementById('report').innerHTML + '</body></html>';
+  const plain = getReportPlainText();
+  try {
+    if (window.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([plain], { type: 'text/plain' })
+      })]);
+      toast('보고서를 복사했습니다. Outlook 본문에 붙여넣으세요.', 'success');
+    } else {
+      await navigator.clipboard.writeText(plain);
+      toast('보고서 텍스트를 복사했습니다.', 'success');
+    }
+  } catch (e) {
+    prompt('자동 복사가 막혔습니다. 아래 텍스트를 복사해서 Outlook에 붙여넣으세요.', plain);
+  }
+}
+
+function outlookSubject() {
+  return `[${document.getElementById('meetingWeek').value}] ${normalize(document.getElementById('meetingTitle').value) || 'Digital 정기회의'} 회의록 - ${koDate(document.getElementById('meetingDate').value || localToday())}`;
+}
+function openOutlookApp() {
+  const to = normalize(document.getElementById('outlookTo').value);
+  const body = getReportPlainText();
+  window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(outlookSubject())}&body=${encodeURIComponent(body.slice(0, 18000))}`;
+}
+function openOutlookWeb() {
+  const to = normalize(document.getElementById('outlookTo').value);
+  const body = getReportPlainText();
+  window.open(`https://outlook.office.com/mail/deeplink/compose?${to ? 'to=' + encodeURIComponent(to) + '&' : ''}subject=${encodeURIComponent(outlookSubject())}&body=${encodeURIComponent(body.slice(0, 12000))}`, '_blank');
+}
+
+const ACTION_DB_COLUMNS = {
+  Source_Sheet: ['영역', 16],
+  Project: ['프로젝트', 18],
+  Item_Title: ['안건', 26],
+  Status: ['상태', 11],
+  Owner: ['담당자', 15],
+  Due_Week: ['납기', 12],
+  Latest_Week: ['주차', 10],
+  Latest_Update: ['진행 내용', 58],
+  Priority_Level: ['중요도', 11],
+  Next_Action: ['다음 조치', 38],
+  Decision: ['결정사항', 32],
+  Question: ['확인 질문', 30],
+  History: ['이력', 48],
+  Notes: ['비고', 26],
+  Report_Memo: ['보고 메모', 28],
+  Reference_Path: ['자료 링크', 34]
+};
+
+function makeActionDbSheet(rows) {
+  const visible = Object.entries(ACTION_DB_COLUMNS);
+  const technical = Object.keys(rows[0] || {}).filter(key => !Object.hasOwn(ACTION_DB_COLUMNS, key));
+  const keys = [...visible.map(([key]) => key), ...technical];
+  const headers = [...visible.map(([, [label]]) => label), ...technical];
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows.map(row => keys.map(key => row[key]))]);
+  sheet['!cols'] = [...visible.map(([, [, wch]]) => ({ wch })), ...technical.map(() => ({ hidden: true }))];
+  sheet['!rows'] = [{ hpt: 26 }, ...rows.map(row => {
+    const lines = visible.map(([key, [, width]]) =>
+      String(row[key] ?? '').split(/\r\n?|\n/).reduce((total, line) => {
+        const units = [...line].reduce((length, ch) => length + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
+        return total + Math.max(1, Math.ceil(units / (width - 2)));
+      }, 0));
+    return { hpt: Math.min(408, Math.max(28, 8 + 15 * Math.max(...lines))) };
+  })];
+  sheet['!autofilter'] = { ref: sheet['!ref'] };
+  return sheet;
+}
+
+async function exportWorkbook() {
+  if (typeof XLSX === 'undefined' || typeof JSZip === 'undefined') {
+    toast('Excel 저장 라이브러리를 불러오지 못했습니다.', 'error');
+    return;
+  }
+  if (loadedFileName && !confirm('새 DB 파일을 만듭니다. 원본 Excel의 그림, 서식, 수식과 별도 시트는 새 파일에 보존되지 않습니다. 원본은 따로 보관하세요. 계속할까요?')) return;
+  try {
+  generateReport();
+  const wb = XLSX.utils.book_new();
+  const attachmentRows = [];
+  const attachmentJson = new Map();
+  const seenIds = new Set();
+  items.forEach(i => {
+    const id = String(i.Item_ID || '');
+    if (!id || seenIds.has(id)) throw new Error('안건 ID가 없거나 중복되어 첨부를 안전하게 저장할 수 없습니다.');
+    seenIds.add(id);
+    if (i.Attachments != null && !Array.isArray(i.Attachments)) throw new Error(`${id}의 첨부 데이터가 올바르지 않습니다.`);
+    const data = JSON.stringify(i.Attachments || []);
+    attachmentJson.set(id, data);
+    if (!i.Attachments?.length) return;
+    const chunks = [];
+    for (let start = 0; start < data.length;) {
+      let end = Math.min(start + 30000, data.length);
+      if (end < data.length && /[\uD800-\uDBFF]/.test(data[end - 1])) end--;
+      chunks.push(data.slice(start, end));
+      start = end;
+    }
+    chunks.forEach((chunk, index) => attachmentRows.push({
+      Item_ID: id, Chunk_Index: index + 1, Chunk_Count: chunks.length, Data: chunk
+    }));
+  });
+  const actionRows = items.map(i => ({
+    Item_ID: i.Item_ID, Source_Sheet: i.Source_Sheet || '', Original_Row: i.Original_Row, No: i.No,
+    Project: i.Project, Sub_Project: i.Sub_Project, Topic: i.Topic, Item_Title: i.Item_Title,
+    Action_Summary: i.Action_Summary, Priority_No: i.Priority_No, Priority_Level: i.Priority_Level,
+    Issue_Week: i.Issue_Week, Due_Week: i.Due_Week, Due_Date: i.Due_Date, Status: i.Status,
+    Owner: i.Owner, Notes: i.Notes, Report_Memo: i.Report_Memo, History: i.History || '',
+    Reference_Path: i.Reference_Path, Latest_Week: i.Latest_Week, Latest_Update: i.Latest_Update,
+    Latest_Update_Bold: i.Latest_Update_Bold, Followup_Required: i.Followup_Required,
+    Completion_Report_Status: i.Completion_Report_Status, Meeting_Visibility: i.Meeting_Visibility,
+    Completion_First_At: i.Completion_First_At, Completion_Reported_Meeting_ID: i.Completion_Reported_Meeting_ID,
+    Completion_Reported_At: i.Completion_Reported_At, Next_Action: i.Next_Action,
+    Next_Action_Date_Tag: i.Next_Action_Date_Tag || '', Next_Action_Meeting_ID: i.Next_Action_Meeting_ID || '',
+    Next_Action_Merged: !!i.Next_Action_Merged, Done_Lines: JSON.stringify(i.Done_Lines || []),
+    Attachments: attachmentJson.get(String(i.Item_ID)).length <= 32000 ? attachmentJson.get(String(i.Item_ID)) : '@Attachment_Data',
+    Decision: i.Decision,
+    Question: i.Question, Created_From: i.Created_From, Last_Modified: i.Last_Modified,
+    Report_Flag: i.Report_Flag, Weekly_Report_Flag: i.Weekly_Report_Flag || 'N', Weekly_Mode: i.Weekly_Mode || '1',
+    Exec_Background: i.Exec_Background || '', Exec_Issue: i.Exec_Issue || '', Exec_Action: i.Exec_Action || '', Exec_Schedule: i.Exec_Schedule || '',
+    Touched_Meeting_ID: i.Touched_Meeting_ID || '', Sort_Order: i.Sort_Order
+  }));
+  const meetingRow = {
+    Meeting_ID: getMeetingId(),
+    Meeting_Date: document.getElementById('meetingDisplay').value,
+    Meeting_Week: document.getElementById('meetingWeek').value,
+    Meeting_Title: document.getElementById('meetingTitle').value,
+    Chair: document.getElementById('meetingChair').value,
+    Attendees: 'Outlook에서 직접 입력',
+    Summary: '',
+    Created_At: nowText()
+  };
+  const reportRows = [
+    ['Digital 정기회의 1장 보고서'],
+    ['회의일', meetingRow.Meeting_Date, '회의차수', meetingRow.Meeting_Week, '주관자', meetingRow.Chair],
+    [],
+    ['영역(시트)', 'Project', 'Agenda', 'Owner', 'Status', 'Update', 'Decision', 'Next Action'],
+    ...reportItems().map(i => [i.Source_Sheet || '', i.Project, i.Item_Title, i.Owner, i.Status, i.Latest_Update, i.Decision, i.Next_Action])
+  ];
+  XLSX.utils.book_append_sheet(wb, makeActionDbSheet(actionRows), 'Action_Items');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(updateLogs), 'Update_Log');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([meetingRow]), 'Meetings');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(meetingUpdates), 'Meeting_Updates');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(reportRows), 'One_Page_Report');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(attachmentRows, {
+    header: ['Item_ID', 'Chunk_Index', 'Chunk_Count', 'Data']
+  }), 'Attachment_Data');
+
+  // Keep the legacy domain exports available without presenting them as editable DB tabs.
+  const sheetNames = [...new Set(items.map(i => normalize(i.Source_Sheet)).filter(Boolean))];
+  const hiddenTabs = new Set(['Attachment_Data']);
+  const reserved = new Set(wb.SheetNames.map(name => name.toLowerCase()));
+  sheetNames.forEach(sn => {
+    const safeName = sn.replace(/[:\\/?*\[\]]/g, '_').slice(0, 31);
+    if (!safeName || reserved.has(safeName.toLowerCase())) return;
+    const rows = [
+      ['Y26 DIGITAL ACTION PLAN', '', '', '', '', 'F/UP 필요한 항목은 BOLD체 || 완료된 항목은 일반체'],
+      ['', 'NO', 'CATEGORY-1', 'CATEGORY-2', 'Week', 'Action', 'Priority', 'issue 일', '납기', '현황', '담당자', '비고', '보고', 'History', '자료경로'],
+      ...items.filter(i => i.Source_Sheet === sn).map((i, idx) => [
+        '', i.No || (idx + 1), i.Project, i.Sub_Project || i.Item_Title, i.Latest_Week, i.Latest_Update,
+        i.Priority_No || priorityLevelToNo(i.Priority_Level), i.Issue_Week, i.Due_Week || i.Due_Date,
+        i.Status, i.Owner, i.Notes, i.Report_Memo, i.History || '', i.Reference_Path
+      ])
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), safeName);
+    reserved.add(safeName.toLowerCase());
+    hiddenTabs.add(safeName);
+  });
+
+  wb.Workbook = { Sheets: wb.SheetNames.map(name => ({ name, Hidden: hiddenTabs.has(name) ? 1 : 0 })) };
+  const zip = await JSZip.loadAsync(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
+  await styleActionDb(zip, actionRows.length);
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Y26_DIGITAL_STATUS_${document.getElementById('meetingWeek').value}_${localToday()}.xlsx`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('DB Excel 파일을 저장했습니다.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast('Excel 저장 실패: ' + err.message, 'error');
+  }
+}
+
+async function styleActionDb(zip, rowCount) {
+  const parseXml = text => new DOMParser().parseFromString(text, 'application/xml');
+  const styles = parseXml(await zip.file('xl/styles.xml').async('text'));
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const appendXml = (parent, xml) => {
+    const node = parseXml(`<root xmlns="${ns}">${xml}</root>`).documentElement.firstElementChild;
+    parent.appendChild(styles.importNode(node, true));
+    parent.setAttribute('count', parent.children.length);
+  };
+  const fonts = styles.getElementsByTagName('fonts')[0];
+  const fills = styles.getElementsByTagName('fills')[0];
+  const xfs = styles.getElementsByTagName('cellXfs')[0];
+  const fontBase = fonts.children.length, fillBase = fills.children.length, styleBase = xfs.children.length;
+  appendXml(fonts, '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font>');
+  appendXml(fonts, '<font><sz val="10"/><color rgb="FF334155"/><name val="맑은 고딕"/></font>');
+  const fill = color => `<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor rgb="FF${color}"/></patternFill></fill>`;
+  ['1E3A5F', '226272', '375674', 'F1F6FA'].forEach(color => appendXml(fills, fill(color)));
+  const xf = (font, fillId, horizontal, vertical) =>
+    `<xf numFmtId="0" fontId="${font}" fillId="${fillId}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="${horizontal}" vertical="${vertical}" wrapText="1"/></xf>`;
+  for (let i = 0; i < 3; i++) appendXml(xfs, xf(fontBase, fillBase + i, 'left', 'center'));
+  for (const alignment of ['left', 'center']) {
+    appendXml(xfs, xf(fontBase + 1, 0, alignment, 'top'));
+    appendXml(xfs, xf(fontBase + 1, fillBase + 3, alignment, 'top'));
+  }
+  const statusStyles = [
+    ['OR($D2="신규",$D2="진행 중")', 'CEECFF', '164372'],
+    ['OR($D2="대기",$D2="보류")', 'FFF1D6', '865612'],
+    ['$D2="완료"', 'DCF3E2', '19543B'],
+    ['$D2="중단"', 'EAEFF5', '4B5357'],
+    ['$D2="이슈"', 'FDE8E7', '9F2623']
+  ];
+  const dxfs = styles.getElementsByTagName('dxfs')[0];
+  const dxfBase = dxfs.children.length;
+  statusStyles.forEach(([, bg, fg]) => appendXml(dxfs, `<dxf><font><color rgb="FF${fg}"/></font>${fill(bg)}</dxf>`));
+  zip.file('xl/styles.xml', new XMLSerializer().serializeToString(styles));
+
+  const sheet = parseXml(await zip.file('xl/worksheets/sheet1.xml').async('text'));
+  const view = sheet.getElementsByTagName('sheetView')[0];
+  view.setAttribute('showGridLines', '0');
+  view.setAttribute('zoomScale', '90');
+  const pane = sheet.createElementNS(ns, 'pane');
+  pane.setAttribute('xSplit', '3');
+  pane.setAttribute('ySplit', '1');
+  pane.setAttribute('topLeftCell', 'D2');
+  pane.setAttribute('activePane', 'bottomRight');
+  pane.setAttribute('state', 'frozen');
+  view.insertBefore(pane, view.firstChild);
+  const selection = sheet.createElementNS(ns, 'selection');
+  selection.setAttribute('pane', 'bottomRight');
+  selection.setAttribute('activeCell', 'D2');
+  selection.setAttribute('sqref', 'D2');
+  view.appendChild(selection);
+  const visibleCount = Object.keys(ACTION_DB_COLUMNS).length;
+  [...sheet.getElementsByTagName('c')].forEach(cell => {
+    const [, col, rowText] = cell.getAttribute('r').match(/^([A-Z]+)(\d+)$/);
+    const column = colToNum(col);
+    if (column > visibleCount) return;
+    const row = Number(rowText);
+    const style = row === 1
+      ? column <= 3 ? 0 : column <= 7 ? 1 : 2
+      : (['D', 'E', 'F', 'G', 'I'].includes(col) ? 5 : 3) + row % 2;
+    cell.setAttribute('s', styleBase + style);
+  });
+  if (rowCount) {
+    const filter = sheet.getElementsByTagName('autoFilter')[0];
+    const conditional = sheet.createElementNS(ns, 'conditionalFormatting');
+    conditional.setAttribute('sqref', `D2:D${rowCount + 1}`);
+    statusStyles.forEach(([formula], index) => {
+      const rule = sheet.createElementNS(ns, 'cfRule');
+      rule.setAttribute('type', 'expression');
+      rule.setAttribute('dxfId', dxfBase + index);
+      rule.setAttribute('priority', index + 1);
+      const expr = sheet.createElementNS(ns, 'formula');
+      expr.textContent = formula;
+      rule.appendChild(expr);
+      conditional.appendChild(rule);
+    });
+    filter.after(conditional);
+  }
+  zip.file('xl/worksheets/sheet1.xml', new XMLSerializer().serializeToString(sheet));
+}
+
+function startNewMeeting() {
+  if (items.length && !confirm('현재 안건을 비우고 신규 회의를 시작할까요?')) return;
+  items = [];
+  updateLogs = [];
+  meetingUpdates = [];
+  loadedFileName = '';
+  kpiFilter = 'all';
+  saveState();
+  showTab('manage');
+  renderAll();
+  toast('신규 회의를 시작했습니다.');
+}
+
+function saveState() {
+  try {
+    const state = {
+      items, updateLogs, meetingUpdates, loadedFileName, activeTab,
+      meta: {
+        title: document.getElementById('meetingTitle')?.value,
+        date: document.getElementById('meetingDate')?.value,
+        chair: document.getElementById('meetingChair')?.value,
+        to: document.getElementById('outlookTo')?.value
+      }
+    };
+    localStorage.setItem('digitalMeetingAppV3', JSON.stringify(state));
+  } catch (e) {
+    if (e && e.name === 'QuotaExceededError') {
+      toast('브라우저 저장 용량이 가득 찼습니다. 큰 사진을 정리하거나 Excel로 저장하세요.', 'error');
+    }
+  }
+}
+
+function loadBrowserState() {
+  try {
+    const raw = localStorage.getItem('digitalMeetingAppV3');
+    if (!raw) {
+      toast('저장된 임시 데이터가 없습니다.', 'error');
+      return;
+    }
+    const s = JSON.parse(raw);
+    items = s.items || [];
+    updateLogs = s.updateLogs || [];
+    meetingUpdates = s.meetingUpdates || [];
+    loadedFileName = s.loadedFileName || '브라우저 임시저장';
+    document.getElementById('meetingTitle').value = s.meta?.title || 'Digital 정기회의';
+    document.getElementById('meetingDate').value = s.meta?.date || localToday();
+    document.getElementById('meetingChair').value = s.meta?.chair || '';
+    document.getElementById('outlookTo').value = s.meta?.to || '';
+    syncDateFields();
+    showTab(s.activeTab || 'manage');
+    renderAll();
+    toast(`임시저장 데이터를 불러왔습니다. (${items.length}건)`, 'success');
+  } catch (e) {
+    toast('임시저장 불러오기 실패: ' + e.message, 'error');
+  }
+}
+
+/* Excel Loading (Structured Action_Items OR Multi-sheet Y26 DIGITAL STATUS weekly.xlsx) */
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) processExcelFile(file);
+  e.target.value = '';
+});
+
+async function processExcelFile(file) {
+  toast(`DB 불러오는 중: ${file.name}`);
+  const buf = await file.arrayBuffer();
+  try {
+    const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellNF: false, cellText: true });
+    if (wb.SheetNames.includes('Action_Items')) {
+      loadStructuredWorkbook(wb);
+      mergePastActionPlans(true);
+      toast(`DB 불러오기 완료 (Action_Items · ${items.length}건)`, 'success');
+    } else {
+      const sheetCount = await loadOriginalWorkbook(buf, wb);
+      const visibleCount = items.filter(meetingVisible).length;
+      toast(`DB 불러오기 완료 (${sheetCount}개 시트 · 총 ${items.length}건 · 회의 안건 ${visibleCount}건)`, 'success');
+    }
+    loadedFileName = file.name;
+    saveState();
+    renderAll();
+    showTab('manage');
+  } catch (err) {
+    console.error(err);
+    toast('파일 읽기 실패: ' + err.message, 'error');
+  }
+}
+
+function loadStructuredWorkbook(wb) {
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets['Action_Items'], { defval: '' });
+  const hasAttachmentSheet = wb.SheetNames.includes('Attachment_Data');
+  const groups = new Map();
+  if (hasAttachmentSheet) {
+    const chunks = XLSX.utils.sheet_to_json(wb.Sheets['Attachment_Data'], { defval: '' });
+    chunks.forEach(row => {
+      const id = String(row.Item_ID || '');
+      const index = Number(row.Chunk_Index), count = Number(row.Chunk_Count);
+      if (!id || !Number.isSafeInteger(index) || !Number.isSafeInteger(count) ||
+          index < 1 || index > count || count > chunks.length || typeof row.Data !== 'string' || !row.Data) {
+        throw new Error('첨부 데이터의 분할 정보가 올바르지 않습니다.');
+      }
+      if (!groups.has(id)) groups.set(id, { count, parts: new Map() });
+      const group = groups.get(id);
+      if (group.count !== count || group.parts.has(index)) throw new Error(`${id}의 첨부 데이터가 중복되었거나 손상되었습니다.`);
+      group.parts.set(index, row.Data);
+    });
+  }
+  const seenIds = new Set();
+  const loadedItems = rows.map((r, idx) => {
+    for (const [key, [label]] of Object.entries(ACTION_DB_COLUMNS)) {
+      if (!Object.hasOwn(r, key) && Object.hasOwn(r, label)) r[key] = r[label];
+    }
+    const id = String(r.Item_ID || '');
+    if (hasAttachmentSheet && (!id || seenIds.has(id))) throw new Error('안건 ID가 없거나 중복되어 첨부를 불러올 수 없습니다.');
+    seenIds.add(id);
+    const group = groups.get(id);
+    if (group) {
+      if (group.parts.size !== group.count) throw new Error(`${id}의 첨부 데이터 일부가 없습니다.`);
+      const data = Array.from({ length: group.count }, (_, n) => group.parts.get(n + 1)).join('');
+      let attachments;
+      try { attachments = JSON.parse(data); } catch { throw new Error(`${id}의 첨부 데이터를 읽을 수 없습니다.`); }
+      if (!Array.isArray(attachments) || !attachments.length ||
+          (r.Attachments && r.Attachments !== '@Attachment_Data' && r.Attachments !== data)) {
+        throw new Error(`${id}의 첨부 데이터가 일치하지 않습니다.`);
+      }
+      r.Attachments = attachments;
+      groups.delete(id);
+    } else if (r.Attachments === '@Attachment_Data') {
+      throw new Error(`${id}의 첨부 데이터가 없습니다.`);
+    } else if (hasAttachmentSheet && r.Attachments && r.Attachments !== '[]') {
+      throw new Error(`${id}의 첨부 데이터가 누락되었습니다.`);
+    }
+    return normalizeItem({ ...r, Sort_Order: r.Sort_Order || idx + 1 });
+  });
+  if (groups.size) throw new Error('연결된 안건이 없는 첨부 데이터가 있습니다.');
+  const loadedLogs = wb.SheetNames.includes('Update_Log') ? XLSX.utils.sheet_to_json(wb.Sheets['Update_Log'], { defval: '' }) : [];
+  const loadedUpdates = wb.SheetNames.includes('Meeting_Updates') ? XLSX.utils.sheet_to_json(wb.Sheets['Meeting_Updates'], { defval: '' }) : [];
+  items = loadedItems;
+  updateLogs = loadedLogs;
+  meetingUpdates = loadedUpdates;
+}
+
+function normalizeItem(r) {
+  const i = {
+    Item_ID: r.Item_ID || makeItemId(),
+    Source_Sheet: r.Source_Sheet || '',
+    Original_Row: r.Original_Row || '',
+    No: cleanExcelVal(r.No),
+    Project: r.Project || '',
+    Sub_Project: r.Sub_Project || '',
+    Topic: r.Topic || '',
+    Item_Title: r.Item_Title || itemTitle(r.Project, r.Sub_Project, r.Topic),
+    Action_Summary: r.Action_Summary || '',
+    Priority_No: r.Priority_No || priorityLevelToNo(r.Priority_Level || 'Medium'),
+    Priority_Level: r.Priority_Level || priorityNoToLevel(r.Priority_No),
+    Issue_Week: r.Issue_Week || '',
+    Due_Week: r.Due_Week || r.Due_Date || '',
+    Due_Date: r.Due_Date || '',
+    Status: r.Status || '진행 중',
+    Owner: r.Owner || '',
+    Notes: r.Notes || '',
+    Report_Memo: r.Report_Memo || '',
+    History: r.History || '',
+    Reference_Path: r.Reference_Path || '',
+    Latest_Week: r.Latest_Week || '',
+    Latest_Update: r.Latest_Update || r.Action_Summary || '',
+    Latest_Update_Bold: r.Latest_Update_Bold === true || String(r.Latest_Update_Bold).toLowerCase() === 'true',
+    Followup_Required: r.Followup_Required === true || String(r.Followup_Required).toLowerCase() === 'true',
+    Completion_Report_Status: r.Completion_Report_Status || '',
+    Meeting_Visibility: r.Meeting_Visibility || 'Y',
+    Completion_First_At: r.Completion_First_At || '',
+    Completion_Reported_Meeting_ID: r.Completion_Reported_Meeting_ID || '',
+    Completion_Reported_At: r.Completion_Reported_At || '',
+    Next_Action: r.Next_Action || '',
+    Next_Action_Date_Tag: r.Next_Action_Date_Tag || '',
+    Next_Action_Meeting_ID: r.Next_Action_Meeting_ID || '',
+    Next_Action_Merged: r.Next_Action_Merged === true || String(r.Next_Action_Merged).toLowerCase() === 'true',
+    Done_Lines: (() => { try { return typeof r.Done_Lines === 'string' && r.Done_Lines ? JSON.parse(r.Done_Lines) : (Array.isArray(r.Done_Lines) ? r.Done_Lines : []); } catch { return []; } })(),
+    Attachments: (() => { try { return typeof r.Attachments === 'string' && r.Attachments ? JSON.parse(r.Attachments) : (Array.isArray(r.Attachments) ? r.Attachments : []); } catch { return []; } })(),
+    Decision: r.Decision || '',
+    Question: r.Question || '',
+    Created_From: r.Created_From || 'Excel',
+    Last_Modified: r.Last_Modified || nowText(),
+    Report_Flag: r.Report_Flag || 'N',
+    Weekly_Report_Flag: r.Weekly_Report_Flag || 'N',
+    Weekly_Mode: r.Weekly_Mode || '1',
+    Exec_Background: r.Exec_Background || '',
+    Exec_Issue: r.Exec_Issue || '',
+    Exec_Action: r.Exec_Action || '',
+    Exec_Schedule: r.Exec_Schedule || '',
+    Touched_Meeting_ID: r.Touched_Meeting_ID || '',
+    Sort_Order: Number(r.Sort_Order || 9999)
+  };
+  recomputeVisibility(i);
+  return i;
+}
+
+const ACTION_PLAN_HEADERS = new Map([
+  ['번호', 'NO'], ['프로젝트', 'CATEGORY-1'], ['안건', 'CATEGORY-2'], ['주차', 'Week'],
+  ['진행 내용', 'Action'], ['중요도', 'Priority'], ['등록', 'issue 일'], ['상태', '현황'],
+  ['이력', 'History'], ['자료 링크', '자료경로']
+]);
+
+function findActionHeader(matrix) {
+  const maxScan = Math.min(matrix.length, 15);
+  for (let r = 0; r < maxScan; r++) {
+    const vals = (matrix[r] || []).map(x => {
+      const header = normalize(x);
+      return ACTION_PLAN_HEADERS.get(header) || header;
+    });
+    const hasCat1 = vals.includes('CATEGORY-1');
+    const hasActionOrStatus = vals.includes('Action') || (vals.includes('Priority') && vals.includes('현황'));
+    if (hasCat1 && hasActionOrStatus) {
+      return { headerRow: r, headers: vals };
+    }
+  }
+  return null;
+}
+
+async function loadOriginalWorkbook(buf, wb) {
+  const matchedSheets = [];
+  for (const sheetName of wb.SheetNames) {
+    const sheet = wb.Sheets[sheetName];
+    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+    const found = findActionHeader(matrix);
+    if (found) matchedSheets.push({ sheetName, matrix, ...found });
+  }
+  if (!matchedSheets.length) {
+    throw new Error('Action Plan 시트(프로젝트 / 진행 내용 또는 기존 CATEGORY-1 / Action)를 찾지 못했습니다.');
+  }
+
+  let rich = null;
+  try {
+    rich = await parseXlsxRich(buf, matchedSheets.map(s => s.sheetName));
+  } catch (e) {
+    console.warn('rich parse failed, fallback without bold', e);
+  }
+
+  items = [];
+  updateLogs = [];
+  meetingUpdates = [];
+
+  for (const { sheetName, matrix, headerRow, headers } of matchedSheets) {
+    const idx = name => headers.indexOf(name);
+    const weekCol = idx('Week');
+    // Vision_TMD 이외 시트처럼 Action 헤더(F2)가 비어있는 경우 Week 다음 열로 자동 보정
+    let actionCol = idx('Action');
+    if (actionCol < 0 && weekCol >= 0) actionCol = weekCol + 1;
+    const get = (row, name) => {
+      const c = idx(name);
+      return c >= 0 ? cleanExcelVal(row[c]) : '';
+    };
+    const sheetFlags = rich?.flagsBySheet?.[sheetName] || {};
+
+    for (let r = headerRow + 1; r < matrix.length; r++) {
+      const row = matrix[r];
+      if (!row || !row.some(v => cleanExcelVal(v))) continue;
+      const cat1 = get(row, 'CATEGORY-1');
+      const sub = get(row, 'CATEGORY-2');
+      const topic = get(row, 'CATEGORY-3');
+      const raw = actionCol >= 0 ? cleanExcelVal(row[actionCol]) : '';
+      const rawStatus = get(row, '현황');
+      const owner = get(row, '담당자');
+      if (!cat1 && !sub && !topic && !raw && !rawStatus && !owner) continue;
+
+      const project = cat1 || sheetName;
+      const flags = sheetFlags?.[r + 1]?.[actionCol + 1] || Array(raw.length).fill(false);
+      const parsed = splitFormattedUpdates(raw, flags);
+      const boldEntries = parsed.filter(l => l.bold);
+      const latest = boldEntries.length ? boldEntries[boldEntries.length - 1] : (parsed.length ? parsed[parsed.length - 1] : { weekTag: '', updateText: raw, bold: false });
+      const hasBold = boldEntries.length > 0;
+      const boldCombinedText = boldEntries.length
+        ? boldEntries.map(l => `${l.weekTag ? l.weekTag + ') ' : ''}${l.updateText}`).join('\n')
+        : (latest.updateText ? `${latest.weekTag ? latest.weekTag + ') ' : ''}${latest.updateText}` : raw);
+
+      // 현황 컬럼이 명시된 경우 이를 우선하고, 비어있는 경우에만 볼드 여부로 판정
+      let status = rawStatus;
+      let completion = '';
+      let vis = 'Y';
+      if (status === '완료') {
+        completion = '기완료-보고제외';
+        vis = 'N';
+      } else if (status === '중단') {
+        vis = 'N';
+      } else if (status) {
+        if (!STATUS.includes(status)) status = '진행 중';
+        vis = 'Y';
+      } else if (hasBold) {
+        status = '진행 중';
+        vis = 'Y';
+      } else {
+        status = '완료';
+        completion = '기완료-보고제외';
+        vis = 'N';
+      }
+
+      const pri = get(row, 'Priority');
+      const weekVal = latest.weekTag || get(row, 'Week');
+      const item = {
+        Item_ID: 'AI-' + String(items.length + 1).padStart(4, '0'),
+        Source_Sheet: sheetName,
+        Original_Row: r + 1,
+        No: get(row, 'NO'),
+        Project: project,
+        Sub_Project: sub,
+        Topic: topic,
+        Item_Title: itemTitle(project, sub, topic),
+        Action_Summary: short(latest.updateText || raw, 500),
+        Priority_No: pri,
+        Priority_Level: priorityNoToLevel(pri),
+        Issue_Week: get(row, 'issue 일'),
+        Due_Week: get(row, '납기'),
+        Due_Date: '',
+        Status: status,
+        Owner: owner,
+        Notes: get(row, '비고'),
+        Report_Memo: get(row, '보고'),
+        History: get(row, 'History'),
+        Reference_Path: get(row, '자료경로'),
+        Latest_Week: weekVal,
+        Latest_Update: boldCombinedText,
+        Latest_Update_Bold: hasBold,
+        Followup_Required: status !== '완료' && status !== '중단',
+        Completion_Report_Status: completion,
+        Meeting_Visibility: vis,
+        Completion_First_At: '',
+        Completion_Reported_Meeting_ID: '',
+        Completion_Reported_At: '',
+        Next_Action: '',
+        Decision: '',
+        Question: '',
+        Created_From: sheetName,
+        Last_Modified: nowText(),
+        Report_Flag: get(row, '보고') ? 'Y' : 'N',
+        Sort_Order: items.length + 1
+      };
+      items.push(item);
+
+      parsed.forEach(l => updateLogs.push({
+        Log_ID: 'LOG-' + String(updateLogs.length + 1).padStart(5, '0'),
+        Item_ID: item.Item_ID,
+        Source_Sheet: sheetName,
+        Original_Row: r + 1,
+        Project: project,
+        Sub_Project: sub,
+        Topic: topic,
+        Week_Tag: l.weekTag || weekVal,
+        Update_Text: l.updateText,
+        Update_Text_Bold: !!l.bold,
+        Log_Status_By_Font: l.bold ? 'F/UP' : '완료',
+        Source: sheetName,
+        Owner: item.Owner,
+        Status_At_Source: item.Status
+      }));
+    }
+  }
+  return matchedSheets.length;
+}
+
+function splitFormattedUpdates(text, flags) {
+  const s = String(text || '');
+  if (!s.trim()) return [];
+  flags = flags || Array(s.length).fill(false);
+  if (flags.length < s.length) flags = flags.concat(Array(s.length - flags.length).fill(false));
+  const re = /^\s*(\(?~?W\d{1,2}(?:\.\d+)?\)?)/gmi;
+  const matches = [...s.matchAll(re)];
+  const hasBold = (st, en) => flags.slice(Math.max(0, st), Math.min(en, flags.length)).some((b, idx) => b && !s[st + idx]?.match(/\s/));
+  const out = [];
+  if (!matches.length) return [{ weekTag: '', updateText: s.trim(), bold: hasBold(0, s.length) }];
+  if (matches[0].index > 0) {
+    const txt = s.slice(0, matches[0].index).trim();
+    if (txt) out.push({ weekTag: '', updateText: txt, bold: hasBold(0, matches[0].index) });
+  }
+  matches.forEach((m, i) => {
+    const st = m.index, body = m.index + m[0].length, en = i + 1 < matches.length ? matches[i + 1].index : s.length;
+    const tag = m[1].replace(/[()]/g, '').trim();
+    const txt = s.slice(body, en).trim();
+    out.push({ weekTag: tag, updateText: txt, bold: hasBold(st, en) });
+  });
+  return out;
+}
+
+function colToNum(col) {
+  let n = 0;
+  for (const ch of col) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n;
+}
+function refRC(ref) {
+  const m = String(ref).match(/^([A-Z]+)(\d+)/);
+  return m ? [Number(m[2]), colToNum(m[1])] : [0, 0];
+}
+
+async function parseXlsxRich(buf, targetSheetNames = null) {
+  if (typeof JSZip === 'undefined') throw new Error('JSZip 없음');
+  const zip = await JSZip.loadAsync(buf);
+  const parse = txt => new DOMParser().parseFromString(txt, 'application/xml');
+  const styles = parse(await zip.file('xl/styles.xml').async('text'));
+  const fonts = [...styles.getElementsByTagName('font')].map(f => !!f.getElementsByTagName('b').length);
+  const xfs = [...styles.getElementsByTagName('cellXfs')[0].getElementsByTagName('xf')].map(x => Number(x.getAttribute('fontId') || 0));
+  let shared = [];
+  if (zip.file('xl/sharedStrings.xml')) {
+    const ss = parse(await zip.file('xl/sharedStrings.xml').async('text'));
+    shared = [...ss.getElementsByTagName('si')].map(si => {
+      const runs = [...si.getElementsByTagName('r')];
+      if (runs.length) {
+        let text = '', flags = [];
+        runs.forEach(r => {
+          const t = [...r.getElementsByTagName('t')].map(x => x.textContent || '').join('');
+          const rp = r.getElementsByTagName('rPr')[0];
+          const bold = !!(rp && rp.getElementsByTagName('b').length);
+          text += t;
+          flags.push(...Array(t.length).fill(bold));
+        });
+        return { text, flags };
+      } else {
+        const text = [...si.getElementsByTagName('t')].map(x => x.textContent || '').join('');
+        return { text, flags: null };
+      }
+    });
+  }
+
+  // Map sheetName -> xl/worksheets/sheetX.xml via workbook.xml + workbook.xml.rels
+  const wbXml = parse(await zip.file('xl/workbook.xml').async('text'));
+  const relsXml = parse(await zip.file('xl/_rels/workbook.xml.rels').async('text'));
+  const relMap = {};
+  [...relsXml.getElementsByTagName('Relationship')].forEach(r => {
+    relMap[r.getAttribute('Id')] = 'xl/' + String(r.getAttribute('Target') || '').replace(/^\/+/, '');
+  });
+  const sheetTargets = {};
+  [...wbXml.getElementsByTagName('sheet')].forEach(s => {
+    const name = s.getAttribute('name');
+    const rId = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    if (name && rId && relMap[rId]) sheetTargets[name] = relMap[rId];
+  });
+
+  const names = targetSheetNames ? targetSheetNames.filter(n => sheetTargets[n]) : Object.keys(sheetTargets);
+  const flagsBySheet = {};
+  for (const name of names) {
+    const fileEntry = zip.file(sheetTargets[name]);
+    if (!fileEntry) continue;
+    const sheet = parse(await fileEntry.async('text'));
+    const flagsByRowCol = {};
+    [...sheet.getElementsByTagName('c')].forEach(c => {
+      const [rnum, cnum] = refRC(c.getAttribute('r'));
+      if (!rnum || !cnum) return;
+      const styleIdx = Number(c.getAttribute('s') || 0);
+      const fontId = xfs[styleIdx] || 0;
+      const cellBold = !!fonts[fontId];
+      let text = '', flags = [];
+      const typ = c.getAttribute('t');
+      if (typ === 's') {
+        const v = c.getElementsByTagName('v')[0]?.textContent;
+        const obj = shared[Number(v)] || { text: '', flags: null };
+        text = obj.text;
+        flags = obj.flags ? obj.flags : Array(text.length).fill(cellBold);
+      } else if (typ === 'inlineStr') {
+        const is = c.getElementsByTagName('is')[0];
+        const runs = is ? [...is.getElementsByTagName('r')] : [];
+        if (runs.length) {
+          runs.forEach(r => {
+            const t = [...r.getElementsByTagName('t')].map(x => x.textContent || '').join('');
+            const rp = r.getElementsByTagName('rPr')[0];
+            const bold = !!(rp && rp.getElementsByTagName('b').length);
+            text += t;
+            flags.push(...Array(t.length).fill(bold));
+          });
+        } else {
+          text = is ? [...is.getElementsByTagName('t')].map(x => x.textContent || '').join('') : '';
+          flags = Array(text.length).fill(cellBold);
+        }
+      } else {
+        const v = c.getElementsByTagName('v')[0]?.textContent || '';
+        text = v;
+        flags = Array(String(text).length).fill(cellBold);
+      }
+      if (!flagsByRowCol[rnum]) flagsByRowCol[rnum] = {};
+      flagsByRowCol[rnum][cnum] = flags;
+    });
+    flagsBySheet[name] = flagsByRowCol;
+  }
+  return { flagsBySheet };
+}
+
+/* Drag & Drop Excel DB anywhere on the window */
+let dragDepth = 0;
+window.addEventListener('dragenter', e => {
+  if (!e.dataTransfer?.types?.includes('Files')) return;
+  e.preventDefault();
+  dragDepth++;
+  document.getElementById('dropOverlay').classList.remove('hidden');
+});
+window.addEventListener('dragover', e => {
+  if (!e.dataTransfer?.types?.includes('Files')) return;
+  e.preventDefault();
+});
+window.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) document.getElementById('dropOverlay').classList.add('hidden');
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  document.getElementById('dropOverlay').classList.add('hidden');
+  const file = e.dataTransfer?.files?.[0];
+  if (file && /\.(xlsx|xls)$/i.test(file.name)) {
+    processExcelFile(file);
+  } else if (file) {
+    toast('Excel 파일(.xlsx, .xls)만 불러올 수 있습니다.', 'error');
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.getElementById('imgLightboxBackdrop').classList.contains('hidden')) {
+    closeLightbox();
+    return;
+  }
+  if (e.key === 'Escape' && !document.getElementById('itemModalBackdrop').classList.contains('hidden')) {
+    closeItemModal();
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('meetingDate').value = localToday();
+  try {
+    const raw = localStorage.getItem('digitalMeetingAppV3');
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s.items && s.items.length) {
+        items = s.items;
+        updateLogs = s.updateLogs || [];
+        meetingUpdates = s.meetingUpdates || [];
+        loadedFileName = s.loadedFileName || '브라우저 임시저장';
+        document.getElementById('meetingTitle').value = s.meta?.title || 'Digital 정기회의';
+        document.getElementById('meetingDate').value = s.meta?.date || localToday();
+        document.getElementById('meetingChair').value = s.meta?.chair || '';
+        document.getElementById('outlookTo').value = s.meta?.to || '';
+        activeTab = mapLegacyTab(s.activeTab || 'manage');
+      }
+    }
+  } catch (e) {}
+  syncDateFields();
+  mergePastActionPlans(true);
+  refreshFilters();
+  showTab(activeTab);
+  syncStickyOffset();
+});
+window.addEventListener('resize', syncStickyOffset);
+</script>
+</body>
+</html>
